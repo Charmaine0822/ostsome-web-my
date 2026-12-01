@@ -85,8 +85,8 @@ type FridayFlashDealsProps = {
   onViewAllFlashDeals?: () => void; // optional — wire up if/when there's a dedicated flash deals page
 };
 
-function formatSGD(n: number): string {
-  return `SGD ${n.toFixed(0)}`;
+function formatRM(n: number): string {
+  return `RM ${n.toFixed(0)}`;
 }
 
 export function FridayFlashDeals({
@@ -209,7 +209,7 @@ export function FridayFlashDeals({
                     <div className="flex flex-col">
                       <span className="text-[9px] text-gray-400 tracking-wide">RETAIL PRICE</span>
                       <span className="text-xs text-gray-400 line-through">
-                        {retailPrice !== undefined ? formatSGD(retailPrice) : ""}
+                        {retailPrice !== undefined ? formatRM(retailPrice) : ""}
                       </span>
                     </div>
                     <div className="flex flex-col bg-orange-50 rounded-lg px-2 py-1">
@@ -217,7 +217,7 @@ export function FridayFlashDeals({
                         FOST PRICE
                       </span>
                       <span className="text-sm font-extrabold text-orange-600">
-                        {flashPrice !== undefined ? formatSGD(flashPrice) : ""}
+                        {flashPrice !== undefined ? formatRM(flashPrice) : ""}
                       </span>
                     </div>
                   </div>

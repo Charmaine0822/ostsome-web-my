@@ -12,8 +12,8 @@ const perks = [
   },
   {
     icon: Truck,
-    title: 'Free Shipping in Malaysia',
-    description: 'FOST members get free shipping on every order delivered within Malaysia — no minimum spend required. Everyone else needs to spend RM 400 to qualify; members never have to.',
+    title: 'Free Shipping over RM400',
+    description: 'Free shipping on orders of RM400 and above to Peninsular Malaysia. Below RM400, shipping is RM6 (Peninsular) or RM20 (East Malaysia); East Malaysia orders of RM400 and above ship for RM15.',
   },
   {
     icon: ShieldCheck,
@@ -68,8 +68,8 @@ const faqs = [
     a: 'Sign up for FOST (free) and log in before you check out. Your 5% first-order discount applies automatically on eligible products at checkout — there\u2019s nothing extra to enter. It applies to your first order only.',
   },
   {
-    q: 'Does free shipping really have no minimum?',
-    a: 'Correct — for deliveries within Malaysia, FOST members get free shipping on every order, regardless of order size. Non-members still need to hit RM 400 to qualify.',
+    q: 'How much is shipping?',
+    a: 'Peninsular Malaysia: RM6 for orders below RM400, free for RM400 and above. East Malaysia: RM20 below RM400, RM15 for RM400 and above. The final fee is shown at checkout.',
   },
   {
     q: 'How do I claim the +3 months extended warranty?',

@@ -12,6 +12,10 @@ export function CartDrawer() {
   const hasPointsItems = items.some(i => i.product.tags?.includes('points-eligible'));
   const flashSaleActive = useFlashSaleActive();
 
+  // Malaysia shipping (same for members and non-members — see Shipping policy):
+  //   Peninsular Malaysia: RM6 below RM400, FREE at RM400+
+  //   East Malaysia:       RM20 below RM400, RM15 at RM400+
+  // The exact fee depends on the address, so Shopify calculates it at checkout.
   const shippingThreshold = 400;
   const freeShipping = fostSubtotal >= shippingThreshold;
   const shippingGap = shippingThreshold - fostSubtotal;
@@ -56,17 +60,17 @@ export function CartDrawer() {
           <div className="px-6 py-3 bg-neutral-50 border-b border-neutral-100">
             {freeShipping ? (
               <p className="text-xs text-green-600 font-semibold text-center">
-                🎉 You've unlocked free shipping!
+                🎉 Free shipping unlocked (Peninsular Malaysia)
               </p>
             ) : (
               <div>
                 <p className="text-xs text-neutral-500 mb-2 text-center">
-                  Add <span className="font-bold text-black">RM {shippingGap.toFixed(2)}</span> more for free shipping
+                  Add <span className="font-bold text-black">RM {shippingGap.toFixed(2)}</span> more for free shipping (Peninsular Malaysia)
                 </p>
                 <div className="w-full bg-neutral-200 rounded-full h-1.5">
                   <div
                     className="bg-[#F16C10] h-1.5 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min((subtotal / shippingThreshold) * 100, 100)}%` }}
+                    style={{ width: `${Math.min((fostSubtotal / shippingThreshold) * 100, 100)}%` }}
                   />
                 </div>
               </div>
@@ -215,8 +219,9 @@ export function CartDrawer() {
               </div>
             )}
             <p className="text-xs text-neutral-400 mb-4">
-              {/* ⚠️ 8.90 is the SG shipping fee, unverified for MY — confirm the actual MY courier rate with Kenneth before shipping this. */}
-              {freeShipping ? 'Free shipping applied' : `+ RM ${(8.90).toFixed(2)} estimated shipping`}
+              {freeShipping
+                ? 'Free shipping to Peninsular Malaysia · East Malaysia RM15 · calculated at checkout'
+                : 'Shipping: RM6 Peninsular Malaysia · RM20 East Malaysia · calculated at checkout'}
             </p>
             <button
               onClick={handleCheckout}

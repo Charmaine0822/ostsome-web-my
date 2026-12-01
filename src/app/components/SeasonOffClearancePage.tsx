@@ -90,6 +90,10 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                       <>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-base font-black text-[#F16C10]">{fmt(getFostPrice(low), getFostPrice(high))}</span>
+                          {/* Same FOST badge as the product cards on All Products */}
+                          <span className="text-[8px] font-bold text-white bg-[#F16C10] px-1.5 py-0.5 rounded uppercase tracking-wide">
+                            FOST
+                          </span>
                           <span className="text-xs line-through text-neutral-400">{fmt(low, high)}</span>
                         </div>
                         <p className="text-[10px] font-semibold mt-0.5 text-green-600">

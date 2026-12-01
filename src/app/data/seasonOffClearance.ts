@@ -19,7 +19,7 @@ export const SEASON_OFF_CLEARANCE_DEALS: CampaignDeal[] = [
     handle: 'demo-skullcandy-push-720-open-ear-true-wireless-earbuds-with-ip67-waterproof-dustproof',
     name: '[DEMO] Skullcandy Push 720 Open Ear True Wireless Earbuds with IP67 Waterproof & Dustproof',
     label: 'Season Off',
-    srp: 179,
+    srp: 499,
     promo: 150,
   },
   {

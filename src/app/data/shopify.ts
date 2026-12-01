@@ -421,7 +421,7 @@ export async function getCustomer(token: string) {
     query GetCustomer($token: String!) {
       customer(customerAccessToken: $token) {
         id firstName lastName email phone
-        defaultAddress { id address1 address2 city zip country }
+        defaultAddress { id address1 address2 city province zip country }
         orders(first: 10) {
           edges {
             node {
@@ -476,7 +476,7 @@ export async function updateCustomerProfile(
 export async function saveCustomerAddress(
   token: string,
   addressId: string | null,
-  address: { address1: string; address2?: string; city: string; zip: string; country?: string }
+  address: { address1: string; address2?: string; city: string; province?: string; zip: string; country?: string }
 ): Promise<{ success: boolean; errors: string[] }> {
   if (addressId) {
     const query = `

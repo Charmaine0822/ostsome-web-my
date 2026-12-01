@@ -265,6 +265,12 @@ function MyOrders() {
 }
 
 // ─── MY PROFILE ───────────────────────────────────────────────────────────────
+// Malaysian states/territories, spelled the way Shopify expects for addresses.
+const MY_STATES = [
+  'Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan',
+  'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu',
+];
+
 function MyProfile() {
   const { user, login, shopifyToken } = useAuth();
   const [editing, setEditing] = useState(false);
@@ -279,6 +285,8 @@ function MyProfile() {
     phone: '',
     dob: '',
     address: '',
+    city: '',
+    state: '',
     postal: '',
   });
   const [saved, setSaved] = useState(false);
@@ -302,6 +310,8 @@ function MyProfile() {
           email: customer.email ?? f.email,
           phone: customer.phone ?? '',
           address: addr ? [addr.address1, addr.address2].filter(Boolean).join(', ') : '',
+          city: addr?.city ?? '',
+          state: addr?.province ?? '',
           postal: addr?.zip ?? '',
         }));
       })
@@ -334,12 +344,13 @@ function MyProfile() {
       }
 
       // Only touch the address if there's something to save
-      if (form.address.trim() || form.postal.trim()) {
+      if (form.address.trim() || form.city.trim() || form.postal.trim()) {
         const addressResult = await saveCustomerAddress(shopifyToken, addressId, {
           address1: form.address,
-          city: 'Singapore',
+          city: form.city,
+          province: form.state || undefined,
           zip: form.postal,
-          country: 'Singapore',
+          country: 'Malaysia',
         });
         if (!addressResult.success) {
           setSaveError(addressResult.errors[0] ?? 'Could not save address');
@@ -463,6 +474,22 @@ function MyProfile() {
         <div className="px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
             <Field label="Address" value={form.address} editKey="address" />
+          </div>
+          <Field label="City" value={form.city} editKey="city" />
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">State</label>
+            {editing ? (
+              <select
+                value={form.state}
+                onChange={e => setForm(f => ({ ...f, state: e.target.value }))}
+                className="border border-neutral-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#F16C10] transition text-black bg-white"
+              >
+                <option value="">Select state</option>
+                {MY_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            ) : (
+              <p className="text-sm text-black font-medium">{form.state || '—'}</p>
+            )}
           </div>
           <Field label="Postal Code" value={form.postal} editKey="postal" />
         </div>

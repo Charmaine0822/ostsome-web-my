@@ -1,3 +1,7 @@
+// ⚠️ UNUSED: old Singapore mock checkout copied from the SG site (SGD prices,
+// SG shipping). Nothing on the MY site navigates here — real checkout is
+// Shopify hosted checkout (see goToShopifyCheckout in CartContext.tsx).
+// Do not link to this page; delete it in a future cleanup.
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Check, ShoppingBag, CreditCard, MapPin, Package, X, Lock, Tag } from 'lucide-react';
 import { useCart } from './CartContext';

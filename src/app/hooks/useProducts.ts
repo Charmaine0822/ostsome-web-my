@@ -95,7 +95,7 @@ export function useProducts() {
         shopifyProducts
           .map(mapShopifyProduct)
           // Exclude products with no real price set in Shopify (shows as
-          // SGD 0.00) — these are incomplete listings, not actual deals.
+          // RM 0.00) — these are incomplete listings, not actual deals.
           .filter(p => p.price > 0)
       );
     }

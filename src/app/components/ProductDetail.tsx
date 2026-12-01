@@ -678,7 +678,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
               <div className="mb-1">
                 <div className="mb-1.5">
                   <span className="text-[10px] font-bold text-white bg-[#F16C10] px-2 py-0.5 rounded-full uppercase tracking-wide">
-                    {campaignDeal!.campaign === 'launch' ? 'Early Bird' : 'Clearance'}
+                    {campaignDeal!.label === 'Launch Exclusive' ? 'Early Bird' : 'Clearance'}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-3">
@@ -916,7 +916,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
 
             <div className="grid grid-cols-3 gap-3 mb-8">
               {[
-                { icon: Truck, label: 'Free shipping', sub: 'Orders over RM 400' },
+                { icon: Truck, label: 'Free shipping', sub: 'RM400+ · Peninsular Malaysia' },
                 { icon: Shield, label: 'Warranty', sub: product.vendor?.toLowerCase() === 'satechi' ? '2 years + 3 months extended' : '1 year + 3 months extended' },
                 { icon: RefreshCw, label: 'Easy returns', sub: '30-day policy' },
               ].map(({ icon: Icon, label, sub }) => (
