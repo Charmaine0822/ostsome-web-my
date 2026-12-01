@@ -52,7 +52,11 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
         ) : deals.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
             {deals.map(({ deal, product }, idx) => {
-              const pct = Math.round(((deal.srp - deal.promo) / deal.srp) * 100);
+              // Products whose in-stock variants have different prices (e.g.
+              // ACCENTUM Open: Sakura vs Black) show a live price range.
+              const hasRange = product.priceMin !== undefined && product.priceMax !== undefined && product.priceMax > product.priceMin;
+              const low = hasRange ? product.priceMin! : deal.promo;
+              const pct = Math.round(((deal.srp - low) / deal.srp) * 100);
               return (
                 <div
                   key={`${deal.handle}-${idx}`}
@@ -66,7 +70,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                       className="w-full h-full object-contain p-4 group-hover:scale-105 transition duration-500"
                     />
                     <span className="absolute top-2 left-2 bg-[#F16C10] text-white text-[10px] font-bold px-2 py-1 rounded-full">
-                      -{pct}%
+                      {hasRange ? 'Up to ' : ''}-{pct}%
                     </span>
                   </div>
                   <div className="p-3 md:p-4">
@@ -74,10 +78,16 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                     <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title || deal.name}</h3>
                     {/* Clearance prices are final — no FOST 5% on these items. */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-base font-black text-black">RM {deal.promo.toFixed(2)}</span>
+                      <span className="text-base font-black text-black">
+                        {hasRange
+                          ? `RM ${product.priceMin!.toFixed(2)} – RM ${product.priceMax!.toFixed(2)}`
+                          : `RM ${deal.promo.toFixed(2)}`}
+                      </span>
                       <span className="text-xs line-through text-neutral-400">RM {deal.srp.toFixed(2)}</span>
                     </div>
-                    <p className="text-[10px] font-semibold mt-0.5 text-green-600">You save RM {(deal.srp - deal.promo).toFixed(2)}</p>
+                    <p className="text-[10px] font-semibold mt-0.5 text-green-600">
+                      {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - low).toFixed(2)}
+                    </p>
                   </div>
                 </div>
               );

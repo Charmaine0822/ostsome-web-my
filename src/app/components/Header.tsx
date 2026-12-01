@@ -74,7 +74,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
 
   const { totalItems, openCart } = useCart();
   const { products } = useProducts();
-  const { user, logout } = useAuth();
+  const { user, logout, fostPriceEligible } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
@@ -486,7 +486,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
                       <p className="text-xs font-semibold text-[#F16C10] uppercase tracking-wider mb-0.5">{product.vendor}</p>
                       <p className="text-sm font-medium text-black truncate">{product.title}</p>
                     </div>
-                    {Boolean(user) && !isFostExcluded(product.handle) ? (
+                    {fostPriceEligible && !isFostExcluded(product.handle) ? (
                       <div className="flex flex-col items-end shrink-0">
                         <span className="text-sm font-bold text-[#F16C10]">RM {getFostPrice(product.price).toFixed(2)}</span>
                         <span className="text-[10px] text-neutral-400 line-through">RM {product.price.toFixed(2)}</span>

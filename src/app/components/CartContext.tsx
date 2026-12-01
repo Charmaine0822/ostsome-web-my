@@ -28,6 +28,8 @@ type CartContextType = {
   totalItems: number;
   subtotal: number;
   isFostMember: boolean;
+  // Show FOST 5% prices in the cart (guests + members with no orders yet).
+  fostPriceEligible: boolean;
   fostSubtotal: number;
   fostSavings: number;
   isOpen: boolean;
@@ -57,7 +59,7 @@ function loadPersistedCart(): CartItem[] {
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { user, shopifyToken } = useAuth();
+  const { user, shopifyToken, fostPriceEligible, requestAuth } = useAuth();
   const isFostMember = Boolean(user);
 
   const [items, setItems] = useState<CartItem[]>(() => loadPersistedCart());
@@ -191,6 +193,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const goToShopifyCheckout = useCallback(async () => {
     if (items.length === 0) return;
 
+    // Checkout is members-only: guests must sign up (or log in) first, so the
+    // FOST first-order price they were shown actually applies at checkout.
+    if (!user) {
+      requestAuth('signup');
+      return;
+    }
+
     // Check if all items have Shopify variant IDs
     const itemsWithVariants = items.filter(i => i.shopifyVariantId);
 
@@ -240,7 +249,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       alert('Something went wrong. Please try again.');
       setCheckoutLoading(false);
     }
-  }, [items, isFostMember, shopifyToken, pointsApplied]);
+  }, [items, user, requestAuth, isFostMember, shopifyToken, pointsApplied]);
 
   const totalItems = items.reduce((sum, i) => sum + i.qty, 0);
   const subtotal = items.reduce((sum, i) => sum + i.variantPrice * i.qty, 0);
@@ -248,9 +257,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const effectivePrice = (i: CartItem) => {
     const flashPrice = getFlashPriceForItem(i.product.handle, i.selectedOption1);
     if (isFostMember && flashActiveNow && flashPrice !== undefined) return flashPrice;
-    return isFostMember && !isFostExcluded(i.product.handle) ? getFostPrice(i.variantPrice) : i.variantPrice;
+    return fostPriceEligible && !isFostExcluded(i.product.handle) ? getFostPrice(i.variantPrice) : i.variantPrice;
   };
-  const fostSubtotal = isFostMember
+  const fostSubtotal = fostPriceEligible
     ? items.reduce((sum, i) => sum + effectivePrice(i) * i.qty, 0)
     : subtotal;
   const fostSavings = subtotal - fostSubtotal;
@@ -258,7 +267,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   return (
     <CartContext.Provider value={{
       items, addItem, removeItem, updateQty, clearCart,
-      totalItems, subtotal, isFostMember, fostSubtotal, fostSavings,
+      totalItems, subtotal, isFostMember, fostPriceEligible, fostSubtotal, fostSavings,
       isOpen, openCart: () => setIsOpen(true), closeCart: () => setIsOpen(false),
       goToShopifyCheckout, checkoutLoading,
       pointsApplied, pointsLoading, pointsError, applyPoints, removePoints,

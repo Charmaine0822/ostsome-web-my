@@ -6,7 +6,7 @@ import { useFlashSaleActive, getFlashPriceForItem } from '../data/flashSale';
 export function CartDrawer() {
   const {
     items, removeItem, updateQty, subtotal, totalItems, isOpen, closeCart,
-    goToShopifyCheckout, checkoutLoading, isFostMember, fostSubtotal, fostSavings,
+    goToShopifyCheckout, checkoutLoading, isFostMember, fostPriceEligible, fostSubtotal, fostSavings,
     pointsApplied, pointsLoading, pointsError, applyPoints, removePoints,
   } = useCart();
   const hasPointsItems = items.some(i => i.product.tags?.includes('points-eligible'));
@@ -18,7 +18,7 @@ export function CartDrawer() {
 
   async function handleCheckout() {
     closeCart();
-    await goToShopifyCheckout();
+    await goToShopifyCheckout(); // guests get the sign-up modal instead
   }
 
   return (
@@ -149,7 +149,7 @@ export function CartDrawer() {
                               </div>
                             );
                           }
-                          return isFostMember && !isFostExcluded(item.product.handle) ? (
+                          return fostPriceEligible && !isFostExcluded(item.product.handle) ? (
                             <div className="flex flex-col items-end">
                               <span className="text-sm font-bold text-[#F16C10]">
                                 RM {(getFostPrice(item.variantPrice) * item.qty).toFixed(2)}
@@ -181,17 +181,17 @@ export function CartDrawer() {
           <div className="px-6 py-5 border-t border-neutral-100 bg-white">
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm text-neutral-500">Subtotal</span>
-              <span className={`text-base font-bold ${isFostMember && fostSavings > 0 ? 'text-neutral-400 line-through' : 'text-black'}`}>
+              <span className={`text-base font-bold ${fostSavings > 0 ? 'text-neutral-400 line-through' : 'text-black'}`}>
                 RM {subtotal.toFixed(2)}
               </span>
             </div>
-            {isFostMember && fostSavings > 0 && (
+            {fostSavings > 0 && (
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm text-[#F16C10] font-semibold">FOST member savings (5%)</span>
+                <span className="text-sm text-[#F16C10] font-semibold">FOST first-order savings (5%)</span>
                 <span className="text-sm font-bold text-[#F16C10]">– RM {fostSavings.toFixed(2)}</span>
               </div>
             )}
-            {isFostMember && fostSavings > 0 && (
+            {fostSavings > 0 && (
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-black font-semibold">FOST total</span>
                 <span className="text-base font-bold text-black">RM {fostSubtotal.toFixed(2)}</span>
@@ -225,10 +225,17 @@ export function CartDrawer() {
             >
               {checkoutLoading ? (
                 <><Loader2 size={18} className="animate-spin" /> Taking you to checkout…</>
-              ) : (
+              ) : isFostMember ? (
                 <>Checkout <ArrowRight size={18} /></>
+              ) : (
+                <>Sign up free to checkout <ArrowRight size={18} /></>
               )}
             </button>
+            {!isFostMember && (
+              <p className="text-[11px] text-neutral-400 text-center mt-2">
+                Join FOST (free) to check out and get 5% off your first order.
+              </p>
+            )}
             <button
               onClick={closeCart}
               className="w-full mt-3 text-sm text-neutral-400 hover:text-black transition font-medium"

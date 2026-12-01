@@ -50,6 +50,13 @@ export function mapShopifyProduct(p: ShopifyProduct): Product {
   // colors/sizes but at least one available option shouldn't show as fully
   // sold out.
   const availableForSale = p.variants.edges.some(e => e.node.availableForSale);
+  // Price range across in-stock variants (falls back to all variants if none
+  // are in stock), for products whose colours/conditions are priced differently.
+  const inStock = p.variants.edges.filter(e => e.node.availableForSale);
+  const rangeSource = inStock.length ? inStock : p.variants.edges;
+  const variantPrices = rangeSource.map(e => parseFloat(e.node.price.amount)).filter(n => Number.isFinite(n));
+  const priceMin = variantPrices.length ? Math.min(...variantPrices) : undefined;
+  const priceMax = variantPrices.length ? Math.max(...variantPrices) : undefined;
 
   return {
     handle: p.handle,
@@ -64,6 +71,8 @@ export function mapShopifyProduct(p: ShopifyProduct): Product {
     bodyHtml: p.descriptionHtml,
     availableForSale,
     tags: p.tags ?? [],
+    priceMin,
+    priceMax,
   };
 }
 

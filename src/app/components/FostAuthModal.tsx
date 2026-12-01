@@ -519,7 +519,7 @@ function SignupSuccessView({ firstName, onClose }: { firstName: string; onClose:
       <div>
         <h2 className="text-xl font-bold text-black mb-2">Welcome, {firstName}! 🎉</h2>
         <p className="text-sm text-neutral-500 leading-relaxed">
-          You now have access to member pricing, early drops, and exclusive events.
+          You now get 5% off your first order, plus early drops and exclusive events.
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 w-full">

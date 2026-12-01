@@ -7,8 +7,8 @@ const layoutImg = '/home-featured/momentum-5.jpg';
 const perks = [
   {
     icon: Tag,
-    title: 'Exclusive FOST Pricing',
-    description: "Log in as a FOST member and unlock member-only prices across the site. Your FOST price shows up automatically wherever you see a product — no codes, no waiting for a sale.",
+    title: '5% Off Your First Order',
+    description: "Join FOST and get an extra 5% off your first order. The FOST price shows automatically on eligible products — no codes needed. Not valid on Season Off Clearance items.",
   },
   {
     icon: Truck,
@@ -64,8 +64,8 @@ const perks = [
 
 const faqs = [
   {
-    q: 'How do I get the FOST price on products?',
-    a: 'Just log in to your FOST account before you shop. Once you\u2019re signed in, member pricing shows automatically on every eligible product page, your cart, and checkout — there\u2019s nothing extra to enter.',
+    q: 'How do I get the FOST first-order price?',
+    a: 'Sign up for FOST (free) and log in before you check out. Your 5% first-order discount applies automatically on eligible products at checkout — there\u2019s nothing extra to enter. It applies to your first order only and not to Season Off Clearance items.',
   },
   {
     q: 'Does free shipping really have no minimum?',
@@ -80,8 +80,8 @@ const faqs = [
     a: 'No. FOST is free to join, always. There\u2019s no subscription fee and no catch.',
   },
   {
-    q: 'I\u2019m already a member — why don\u2019t I see member pricing?',
-    a: 'Make sure you\u2019re logged in. If you\u2019re still not seeing FOST prices after logging in, try refreshing the page or reach out to our support team.',
+    q: 'I\u2019m a member — why don\u2019t I see the FOST price?',
+    a: 'The 5% FOST price is for your first order only, so it won\u2019t show once you\u2019ve ordered with us. It also doesn\u2019t apply to Season Off Clearance items. If this is your first order and you still don\u2019t see it, try refreshing the page or contact our support team.',
   },
 ];
 
@@ -149,13 +149,13 @@ export function FostMembershipPage({ onBack, onJoin, onLogin }: FostMembershipPa
       <div className="bg-black text-white py-12">
         <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
           <div>
-            <p className="text-[#F16C10] text-xs font-bold uppercase tracking-widest mb-2">Member Pricing, Automatically</p>
+            <p className="text-[#F16C10] text-xs font-bold uppercase tracking-widest mb-2">First-Order Pricing, Automatically</p>
             <h2 className="text-2xl lg:text-3xl font-bold mb-3 leading-snug">
-              Log in, and every price on the site quietly gets better.
+              Join FOST, and your first order gets 5% better.
             </h2>
             <p className="text-neutral-300 text-sm leading-relaxed">
-              FOST prices appear the moment you sign in — on product pages, in your cart, and at checkout.
-              No promo codes, no waiting for a sale event, no fine print.
+              Your first-order FOST price shows on product pages, in your cart, and at checkout.
+              No promo codes needed. Not valid on Season Off Clearance items.
             </p>
           </div>
           <div className="bg-white rounded-2xl p-6 text-black max-w-sm w-full">

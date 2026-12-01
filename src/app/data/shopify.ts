@@ -396,6 +396,26 @@ export async function customerResetPassword(email: string): Promise<boolean> {
   return data.customerRecover.customerUserErrors.length === 0;
 }
 
+// Number of orders the logged-in customer has placed. FOST 5% is a
+// first-order-only perk (Shopify segment "FOST First Order Members"), so the
+// site only shows FOST prices to members with 0 orders. Returns null if the
+// token is invalid/expired or the request fails.
+export async function getCustomerOrderCount(token: string): Promise<number | null> {
+  const query = `
+    query CustomerOrderCount($token: String!) {
+      customer(customerAccessToken: $token) { numberOfOrders }
+    }
+  `;
+  try {
+    const data = await storefrontFetch<{ customer: { numberOfOrders: string } | null }>(query, { token });
+    if (!data.customer) return null;
+    const n = Number(data.customer.numberOfOrders);
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getCustomer(token: string) {
   const query = `
     query GetCustomer($token: String!) {

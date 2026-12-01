@@ -515,6 +515,7 @@ function MyProfile() {
 
 // ─── SAVED ITEMS ──────────────────────────────────────────────────────────────
 function SavedItems({ onSelectProduct }: { onSelectProduct: (p: Product) => void }) {
+  const { fostPriceEligible } = useAuth();
   const [saved, setSaved] = useState(MOCK_SAVED);
 
   if (saved.length === 0) {
@@ -553,7 +554,7 @@ function SavedItems({ onSelectProduct }: { onSelectProduct: (p: Product) => void
           <div className="p-3 flex flex-col flex-1" onClick={() => onSelectProduct(product as Product)}>
             <p className="text-[9px] font-bold text-[#F16C10] uppercase tracking-widest mb-0.5">{product.vendor}</p>
             <p className="text-xs font-semibold text-black line-clamp-2 flex-1 leading-snug mb-2">{product.title}</p>
-            {isFostExcluded(product.handle) ? (
+            {!fostPriceEligible || isFostExcluded(product.handle) ? (
               <p className="text-sm font-bold text-black">RM {product.price.toFixed(2)}</p>
             ) : (
               <div className="flex items-center gap-1.5">

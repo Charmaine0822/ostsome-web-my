@@ -19,7 +19,7 @@ type FeaturedProduct = Product & { label: string; labelIcon: React.ElementType; 
 
 export function WhatsNewThisWeek({ onShopAll, onSelectProduct }: { onShopAll?: () => void; onSelectProduct?: (p: Product) => void }) {
   const { products } = useProducts();
-  const { user } = useAuth();
+  const { user, fostPriceEligible } = useAuth();
   const isFostMember = Boolean(user);
   const flashSaleActive = useFlashSaleActive();
 
@@ -117,7 +117,7 @@ export function WhatsNewThisWeek({ onShopAll, onSelectProduct }: { onShopAll?: (
                           </div>
                         );
                       }
-                      return isFostMember && !isFostExcluded(product.handle) ? (
+                      return fostPriceEligible && !isFostExcluded(product.handle) ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-base md:text-xl font-bold text-[#F16C10]">RM {getFostPrice(product.price).toFixed(2)}</span>
                           <span className="text-[9px] md:text-[10px] text-neutral-400 line-through">RM {product.price.toFixed(2)}</span>
@@ -179,7 +179,7 @@ export function WhatsNewThisWeek({ onShopAll, onSelectProduct }: { onShopAll?: (
                             </div>
                           );
                         }
-                        return isFostMember && !isFostExcluded(product.handle) ? (
+                        return fostPriceEligible && !isFostExcluded(product.handle) ? (
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-base md:text-xl font-bold text-[#F16C10]">RM {getFostPrice(product.price).toFixed(2)}</span>
                             <span className="text-[9px] md:text-[10px] text-neutral-400 line-through">RM {product.price.toFixed(2)}</span>

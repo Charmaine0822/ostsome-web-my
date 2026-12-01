@@ -13,8 +13,9 @@ type Props = {
 
 export function LaunchExclusivePage({ onBack, onSelectProduct, onJoinFost }: Props) {
   const { products, loading } = useProducts();
-  const { user } = useAuth();
-  const isFostMember = Boolean(user);
+  // FOST 5% is a first-order perk: shown to guests and to members with no orders yet.
+  const { fostPriceEligible } = useAuth();
+  const showFostPrice = fostPriceEligible;
 
   const allDeals = getBestProducts(products).map(product => {
     
@@ -102,7 +103,7 @@ export function LaunchExclusivePage({ onBack, onSelectProduct, onJoinFost }: Pro
                   <div className="p-3 md:p-4">
                     <p className="text-[9px] font-bold text-[#F16C10] uppercase tracking-widest mb-1">{deal.label}</p>
                     <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{deal.name}</h3>
-                    {isFostMember ? (
+                    {showFostPrice ? (
                       <>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-base font-black text-[#F16C10]">RM {getFostPrice(deal.promo).toFixed(2)}</span>

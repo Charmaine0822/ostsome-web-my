@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ShoppingCart, Eye } from 'lucide-react';
 import type { Product } from '../data/products';
 import { useAuth } from './AuthContext';
-import { getFostPrice } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
 import { useFlashSaleActive, getFlashPrice, FLASH_SALE_VARIANT_SCOPE } from '../data/flashSale';
 
 type ProductCardProps = {
@@ -12,8 +12,11 @@ type ProductCardProps = {
 
 export function ProductCard({ product, onClick }: ProductCardProps) {
   const [imgIdx, setImgIdx] = useState(0);
-  const { user } = useAuth();
+  const { user, fostPriceEligible } = useAuth();
   const isFostMember = Boolean(user);
+  // FOST 5% (first order only) is shown to guests and members with no orders
+  // yet — never on Season Off Clearance items.
+  const showFostPrice = fostPriceEligible && !isFostExcluded(product.handle);
   const flashSaleActive = useFlashSaleActive();
   const flashSalePrice = getFlashPrice(product.handle);
   // Deals scoped to one specific variant (e.g. Hohem's Kit) aren't shown
@@ -105,7 +108,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
                   RM {product.price.toFixed(2)}
                 </span>
               </>
-            ) : isFostMember ? (
+            ) : showFostPrice ? (
               <>
                 <div className="flex items-center gap-1.5">
                   <span className="text-base font-bold text-[#F16C10]">

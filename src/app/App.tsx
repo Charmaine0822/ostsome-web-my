@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useAuth } from './components/AuthContext';
+import { useAuth, AUTH_REQUEST_EVENT } from './components/AuthContext';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { FridayFlashDeals } from './components/FridayFlashDeals';
@@ -334,6 +334,17 @@ function AppInner() {
     else if (selectedNavCategory) goTo({ page: 'nav-category', navCategory: selectedNavCategory });
     else goTo({ page: 'products' });
   };
+
+  // Lets any component (e.g. the cart's checkout button for guests) open
+  // the login / sign-up modal without prop-drilling.
+  useEffect(() => {
+    const onRequest = (e: Event) => {
+      const view = (e as CustomEvent<'login' | 'signup'>).detail ?? 'signup';
+      setAuthModal({ open: true, view });
+    };
+    window.addEventListener(AUTH_REQUEST_EVENT, onRequest);
+    return () => window.removeEventListener(AUTH_REQUEST_EVENT, onRequest);
+  }, []);
 
   const handleGoToCheckout = () => { openCart(); };
   const handleOrderComplete = (_orderNum: string) => {};

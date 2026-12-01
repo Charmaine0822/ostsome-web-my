@@ -55,7 +55,7 @@ export const SEASON_OFF_CLEARANCE_DEALS: CampaignDeal[] = [
     name: '[CLEARANCE | 7 Days Warranty] Sennheiser ACCENTUM Open True Wireless Earbuds',
     label: 'Season Off',
     srp: 499,
-    promo: 267, // Sakura (lowest in-stock variant); Black (Box Damaged) is RM321
+    promo: 267, // variants priced differently: page shows the live in-stock range (e.g. RM267 – RM321)
   },
   {
     handle: 'clearance-7-days-warranty-sennheiser-ie-200-earphones',

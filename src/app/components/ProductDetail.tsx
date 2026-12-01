@@ -36,11 +36,13 @@ type ProductDetailProps = {
 const RUBYOUNG_SPIN_HANDLES = ['rubyoung-spin'];
 
 export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProps) {
-  const { user } = useAuth();
+  const { user, fostPriceEligible } = useAuth();
   const isFostMember = Boolean(user);
   // Season Off Clearance items never get the FOST 5%.
   const fostEligible = !isFostExcluded(product.handle);
-  const memberPricing = isFostMember && fostEligible;
+  // FOST 5% is a first-order perk: shown to guests (as a sign-up hook) and to
+  // members with no orders yet. Members who've already ordered see normal prices.
+  const memberPricing = fostPriceEligible && fostEligible;
   const flashSaleActive = useFlashSaleActive();
   const flashSalePrice = getFlashPrice(product.handle);
   const [activeImg, setActiveImg] = useState(0);
@@ -710,12 +712,12 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                 )}
               </div>
             )}
-            {!isFostMember && fostEligible && (
+            {!isFostMember && memberPricing && (
               <p className="text-xs text-[#F16C10] font-semibold mb-5">
-                FOST members save an extra 5% — join free to unlock this price.
+                FOST member price — join free to get 5% off your first order.
               </p>
             )}
-            {(isFostMember || !fostEligible) && <div className="mb-5" />}
+            {!(!isFostMember && memberPricing) && <div className="mb-5" />}
 
             <p className="text-xs text-neutral-500 mb-6 bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
               Or 3 payments of <strong className="text-black">RM {((showFlashPrice ? flashSalePrice! : showCampaignPrice ? (memberPricing ? getFostPrice(campaignDeal!.promo) : campaignDeal!.promo) : memberPricing ? getFostPrice(activePrice) : activePrice) / 3).toFixed(2)}</strong> with Atome. Taxes included.

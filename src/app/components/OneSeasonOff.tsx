@@ -11,8 +11,9 @@ type Props = {
 
 export function OneSeasonOff({ onSelectProduct, onViewAll }: Props) {
   const { products } = useProducts();
-  const { user } = useAuth();
-  const isFostMember = Boolean(user);
+  // FOST 5% is a first-order perk: shown to guests and to members with no orders yet.
+  const { fostPriceEligible } = useAuth();
+  const showFostPrice = fostPriceEligible;
 
   // Pulled from the shared campaign pricing sheet (campaignDeals.ts) — do
   // NOT hardcode srp/promo here again, that's what caused the PDP price
@@ -94,7 +95,7 @@ export function OneSeasonOff({ onSelectProduct, onViewAll }: Props) {
                       <div className="flex flex-col justify-center p-2.5 flex-1 min-w-0">
                         <p className="font-bold uppercase tracking-widest mb-1 truncate" style={{ fontSize: '0.58rem', color: '#6F6A63' }}>{deal.label}</p>
                         <h3 className="font-bold line-clamp-2 mb-2 leading-snug" style={{ fontSize: '0.78rem', color: '#111111' }}>{deal.name}</h3>
-                        {isFostMember ? (
+                        {showFostPrice ? (
                           <>
                             <span className="font-black block" style={{ fontSize: '1rem', color: '#F16C10' }}>RM {getFostPrice(deal.promo).toFixed(2)}</span>
                             <span className="line-through" style={{ fontSize: '0.68rem', color: '#9CA3AF' }}>RM {deal.promo.toFixed(2)}</span>
@@ -165,7 +166,7 @@ export function OneSeasonOff({ onSelectProduct, onViewAll }: Props) {
                   <div className="p-2.5">
                     <p className="font-bold uppercase truncate mb-0.5" style={{ fontSize: '0.55rem', color: '#6F6A63' }}>{deal.label}</p>
                     <h3 className="font-bold line-clamp-2 leading-snug mb-1.5" style={{ fontSize: '0.72rem', color: '#111111' }}>{deal.name}</h3>
-                    {isFostMember ? (
+                    {showFostPrice ? (
                       <>
                         <span className="font-black block" style={{ fontSize: '0.9rem', color: '#F16C10' }}>RM {getFostPrice(deal.promo).toFixed(2)}</span>
                         <span className="line-through" style={{ fontSize: '0.65rem', color: '#9CA3AF' }}>RM {deal.promo.toFixed(2)}</span>

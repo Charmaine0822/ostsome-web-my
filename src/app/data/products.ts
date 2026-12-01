@@ -11,6 +11,9 @@ export type Product = {
   bodyHtml: string;
   availableForSale: boolean;
   tags?: string[];
+  // Lowest / highest price across in-stock variants (live Shopify data only).
+  priceMin?: number;
+  priceMax?: number;
 };
 
 export const CATEGORIES = [
