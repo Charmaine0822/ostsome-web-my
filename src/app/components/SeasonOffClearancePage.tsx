@@ -13,7 +13,8 @@ type Props = {
 export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
   const { products, loading } = useProducts();
 
-  // Only deals whose product exists in Shopify are shown.
+  // Only deals whose product exists in Shopify are shown. The card shows the
+  // live Shopify title, so renaming a product in Shopify updates it here too.
   const deals = SEASON_OFF_CLEARANCE_DEALS
     .map(deal => ({ deal, product: products.find(p => p.handle === deal.handle) }))
     .filter((d): d is { deal: typeof SEASON_OFF_CLEARANCE_DEALS[number]; product: Product } => Boolean(d.product));
@@ -61,7 +62,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                   <div className="relative aspect-square bg-neutral-50 overflow-hidden">
                     <img
                       src={product.images?.[0]}
-                      alt={deal.name}
+                      alt={product.title || deal.name}
                       className="w-full h-full object-contain p-4 group-hover:scale-105 transition duration-500"
                     />
                     <span className="absolute top-2 left-2 bg-[#F16C10] text-white text-[10px] font-bold px-2 py-1 rounded-full">
@@ -70,7 +71,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                   </div>
                   <div className="p-3 md:p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{deal.label}</p>
-                    <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{deal.name}</h3>
+                    <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title || deal.name}</h3>
                     {/* Clearance prices are final — no FOST 5% on these items. */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-base font-black text-black">RM {deal.promo.toFixed(2)}</span>
