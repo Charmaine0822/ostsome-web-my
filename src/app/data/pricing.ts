@@ -1,5 +1,3 @@
-import { SEASON_OFF_CLEARANCE_DEALS } from './seasonOffClearance';
-
 // ─── FOST MEMBER PRICING ──────────────────────────────────────────────────────
 // FOST members (anyone logged in) get an extra 5% off every product, stacked
 // on top of any existing sale/discount price.
@@ -13,10 +11,13 @@ export const FOST_DISCOUNT_RATE = 0.05; // 5%
 // checkout. See note in CartContext.tsx for how this gets applied automatically.
 export const FOST_DISCOUNT_CODE = 'FOST5';
 
-// Products that never get the FOST 5% (Season Off Clearance items).
-// Shopify side: tag these products `no-fost` and limit the FOST5 automatic
-// discount to a collection that excludes that tag, so checkout matches.
-const FOST_EXCLUDED_HANDLES = new Set(SEASON_OFF_CLEARANCE_DEALS.map(d => d.handle));
+// Products the site should never show a FOST 5% price for. Currently EMPTY on
+// purpose: FOST5 in Shopify is an "Amount off order" discount (so it can stack
+// with product-specific KOL codes), and order discounts can't exclude
+// individual products — so Season Off Clearance items DO get the 5% at
+// checkout, and the site shows it too. Only add handles here if Shopify is
+// changed so FOST5 really skips them, otherwise site and checkout disagree.
+const FOST_EXCLUDED_HANDLES = new Set<string>([]);
 
 export function isFostExcluded(handle: string): boolean {
   return FOST_EXCLUDED_HANDLES.has(handle);

@@ -8,7 +8,7 @@ const perks = [
   {
     icon: Tag,
     title: '5% Off Your First Order',
-    description: "Join FOST and get an extra 5% off your first order. The FOST price shows automatically on eligible products — no codes needed. Not valid on Season Off Clearance items.",
+    description: "Join FOST and get an extra 5% off your first order. The FOST price shows automatically — no codes needed.",
   },
   {
     icon: Truck,
@@ -65,7 +65,7 @@ const perks = [
 const faqs = [
   {
     q: 'How do I get the FOST first-order price?',
-    a: 'Sign up for FOST (free) and log in before you check out. Your 5% first-order discount applies automatically on eligible products at checkout — there\u2019s nothing extra to enter. It applies to your first order only and not to Season Off Clearance items.',
+    a: 'Sign up for FOST (free) and log in before you check out. Your 5% first-order discount applies automatically on eligible products at checkout — there\u2019s nothing extra to enter. It applies to your first order only.',
   },
   {
     q: 'Does free shipping really have no minimum?',
@@ -81,7 +81,7 @@ const faqs = [
   },
   {
     q: 'I\u2019m a member — why don\u2019t I see the FOST price?',
-    a: 'The 5% FOST price is for your first order only, so it won\u2019t show once you\u2019ve ordered with us. It also doesn\u2019t apply to Season Off Clearance items. If this is your first order and you still don\u2019t see it, try refreshing the page or contact our support team.',
+    a: 'The 5% FOST price is for your first order only, so it won\u2019t show once you\u2019ve ordered with us. If this is your first order and you still don\u2019t see it, try refreshing the page or contact our support team.',
   },
 ];
 
@@ -155,7 +155,7 @@ export function FostMembershipPage({ onBack, onJoin, onLogin }: FostMembershipPa
             </h2>
             <p className="text-neutral-300 text-sm leading-relaxed">
               Your first-order FOST price shows on product pages, in your cart, and at checkout.
-              No promo codes needed. Not valid on Season Off Clearance items.
+              No promo codes needed.
             </p>
           </div>
           <div className="bg-white rounded-2xl p-6 text-black max-w-sm w-full">

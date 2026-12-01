@@ -15,7 +15,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
   const { user, fostPriceEligible } = useAuth();
   const isFostMember = Boolean(user);
   // FOST 5% (first order only) is shown to guests and members with no orders
-  // yet — never on Season Off Clearance items.
+  // yet — except products listed in FOST_EXCLUDED_HANDLES (pricing.ts).
   const showFostPrice = fostPriceEligible && !isFostExcluded(product.handle);
   const flashSaleActive = useFlashSaleActive();
   const flashSalePrice = getFlashPrice(product.handle);

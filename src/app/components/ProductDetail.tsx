@@ -38,7 +38,7 @@ const RUBYOUNG_SPIN_HANDLES = ['rubyoung-spin'];
 export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProps) {
   const { user, fostPriceEligible } = useAuth();
   const isFostMember = Boolean(user);
-  // Season Off Clearance items never get the FOST 5%.
+  // Products listed in FOST_EXCLUDED_HANDLES (pricing.ts) never show FOST 5%.
   const fostEligible = !isFostExcluded(product.handle);
   // FOST 5% is a first-order perk: shown to guests (as a sign-up hook) and to
   // members with no orders yet. Members who've already ordered see normal prices.

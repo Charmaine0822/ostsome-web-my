@@ -2,6 +2,8 @@ import { ChevronLeft } from 'lucide-react';
 import { useProducts } from '../hooks/useProducts';
 import type { Product } from '../data/products';
 import { SEASON_OFF_CLEARANCE_DEALS } from '../data/seasonOffClearance';
+import { useAuth } from './AuthContext';
+import { getFostPrice } from '../data/pricing';
 
 type Props = {
   onBack?: () => void;
@@ -12,6 +14,8 @@ type Props = {
 // emoji + uppercase title, short description, product count, grid.
 export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
   const { products, loading } = useProducts();
+  // FOST 5% first-order price: guests + members with no orders yet.
+  const { fostPriceEligible } = useAuth();
 
   // Only deals whose product exists in Shopify are shown. The card shows the
   // live Shopify title, so renaming a product in Shopify updates it here too.
@@ -39,7 +43,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
           <p className="text-sm text-neutral-500 max-w-lg">Box damaged, demo &amp; clearance units at special prices. 7 days warranty, limited stock.</p>
           <p className="text-xs text-neutral-400 mt-1">
             {loading ? 'Loading…' : `${deals.length} product${deals.length !== 1 ? 's' : ''}`}
-            {' · '}Clearance prices are final, no FOST member discount applies. While stocks last. All prices include SST.
+            {' · '}While stocks last. All prices include SST.
           </p>
         </div>
 
@@ -54,8 +58,14 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
             {deals.map(({ deal, product }, idx) => {
               // Products whose in-stock variants have different prices (e.g.
               // ACCENTUM Open: Sakura vs Black) show a live price range.
-              const hasRange = product.priceMin !== undefined && product.priceMax !== undefined && product.priceMax > product.priceMin;
-              const low = hasRange ? product.priceMin! : deal.promo;
+              // Prices come LIVE from Shopify (in-stock variants), so changing a
+              // price in Shopify updates this page automatically. deal.promo is
+              // only a fallback if Shopify data is missing.
+              const low = product.priceMin ?? deal.promo;
+              const high = product.priceMax ?? low;
+              const hasRange = high > low;
+              const fmt = (lo: number, hi: number) =>
+                hi > lo ? `RM ${lo.toFixed(2)} – RM ${hi.toFixed(2)}` : `RM ${lo.toFixed(2)}`;
               const pct = Math.round(((deal.srp - low) / deal.srp) * 100);
               return (
                 <div
@@ -76,18 +86,27 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                   <div className="p-3 md:p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{deal.label}</p>
                     <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title || deal.name}</h3>
-                    {/* Clearance prices are final — no FOST 5% on these items. */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-base font-black text-black">
-                        {hasRange
-                          ? `RM ${product.priceMin!.toFixed(2)} – RM ${product.priceMax!.toFixed(2)}`
-                          : `RM ${deal.promo.toFixed(2)}`}
-                      </span>
-                      <span className="text-xs line-through text-neutral-400">RM {deal.srp.toFixed(2)}</span>
-                    </div>
-                    <p className="text-[10px] font-semibold mt-0.5 text-green-600">
-                      {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - low).toFixed(2)}
-                    </p>
+                    {fostPriceEligible ? (
+                      <>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-base font-black text-[#F16C10]">{fmt(getFostPrice(low), getFostPrice(high))}</span>
+                          <span className="text-xs line-through text-neutral-400">{fmt(low, high)}</span>
+                        </div>
+                        <p className="text-[10px] font-semibold mt-0.5 text-green-600">
+                          {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - getFostPrice(low)).toFixed(2)} with FOST first-order 5%
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-base font-black text-black">{fmt(low, high)}</span>
+                          <span className="text-xs line-through text-neutral-400">RM {deal.srp.toFixed(2)}</span>
+                        </div>
+                        <p className="text-[10px] font-semibold mt-0.5 text-green-600">
+                          {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - low).toFixed(2)}
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
               );
