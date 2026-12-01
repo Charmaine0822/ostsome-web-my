@@ -5,7 +5,7 @@ import type { Product } from '../data/products';
 import { useCart } from './CartContext';
 import { useProducts } from '../hooks/useProducts';
 import { useAuth } from './AuthContext';
-import { getFostPrice } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
 
 type HeaderProps = {
   onNavToProducts?: () => void;
@@ -392,7 +392,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
                 onClick={onNavToSeasonOffClearance}
                 className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${currentPage === 'season-off-clearance' ? 'text-[#F16C10] font-semibold' : ''}`}
               >
-                Season Off Clearance Price
+                Season Off Clearance
               </button>
               <button
                 onClick={onNavToProducts}
@@ -486,7 +486,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
                       <p className="text-xs font-semibold text-[#F16C10] uppercase tracking-wider mb-0.5">{product.vendor}</p>
                       <p className="text-sm font-medium text-black truncate">{product.title}</p>
                     </div>
-                    {Boolean(user) ? (
+                    {Boolean(user) && !isFostExcluded(product.handle) ? (
                       <div className="flex flex-col items-end shrink-0">
                         <span className="text-sm font-bold text-[#F16C10]">RM {getFostPrice(product.price).toFixed(2)}</span>
                         <span className="text-[10px] text-neutral-400 line-through">RM {product.price.toFixed(2)}</span>

@@ -1,6 +1,6 @@
 import { X, ShoppingBag, Minus, Plus, Trash2, ArrowRight, Loader2 } from 'lucide-react';
 import { useCart } from './CartContext';
-import { getFostPrice } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
 import { useFlashSaleActive, getFlashPriceForItem } from '../data/flashSale';
 
 export function CartDrawer() {
@@ -149,7 +149,7 @@ export function CartDrawer() {
                               </div>
                             );
                           }
-                          return isFostMember ? (
+                          return isFostMember && !isFostExcluded(item.product.handle) ? (
                             <div className="flex flex-col items-end">
                               <span className="text-sm font-bold text-[#F16C10]">
                                 RM {(getFostPrice(item.variantPrice) * item.qty).toFixed(2)}
@@ -181,17 +181,17 @@ export function CartDrawer() {
           <div className="px-6 py-5 border-t border-neutral-100 bg-white">
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm text-neutral-500">Subtotal</span>
-              <span className={`text-base font-bold ${isFostMember ? 'text-neutral-400 line-through' : 'text-black'}`}>
+              <span className={`text-base font-bold ${isFostMember && fostSavings > 0 ? 'text-neutral-400 line-through' : 'text-black'}`}>
                 RM {subtotal.toFixed(2)}
               </span>
             </div>
-            {isFostMember && (
+            {isFostMember && fostSavings > 0 && (
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-[#F16C10] font-semibold">FOST member savings (5%)</span>
                 <span className="text-sm font-bold text-[#F16C10]">– RM {fostSavings.toFixed(2)}</span>
               </div>
             )}
-            {isFostMember && (
+            {isFostMember && fostSavings > 0 && (
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-black font-semibold">FOST total</span>
                 <span className="text-base font-bold text-black">RM {fostSubtotal.toFixed(2)}</span>

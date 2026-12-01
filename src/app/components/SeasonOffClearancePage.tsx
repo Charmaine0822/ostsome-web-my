@@ -1,8 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 import { useProducts } from '../hooks/useProducts';
 import type { Product } from '../data/products';
-import { useAuth } from './AuthContext';
-import { getFostPrice } from '../data/pricing';
 import { SEASON_OFF_CLEARANCE_DEALS } from '../data/seasonOffClearance';
 
 type Props = {
@@ -14,8 +12,6 @@ type Props = {
 // emoji + uppercase title, short description, product count, grid.
 export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
   const { products, loading } = useProducts();
-  const { user } = useAuth();
-  const isFostMember = Boolean(user);
 
   // Only deals whose product exists in Shopify are shown.
   const deals = SEASON_OFF_CLEARANCE_DEALS
@@ -37,12 +33,12 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <span className="text-3xl">🏷️</span>
-            <h2 className="text-[26px] md:text-4xl font-bold text-black uppercase">Season Off Clearance Price</h2>
+            <h2 className="text-[26px] md:text-4xl font-bold text-black uppercase">Season Off Clearance</h2>
           </div>
-          <p className="text-sm text-neutral-500 max-w-lg">Selected gear at clearance prices. Brand new, limited stock.</p>
+          <p className="text-sm text-neutral-500 max-w-lg">Box damaged, demo &amp; clearance units at special prices. 7 days warranty, limited stock.</p>
           <p className="text-xs text-neutral-400 mt-1">
             {loading ? 'Loading…' : `${deals.length} product${deals.length !== 1 ? 's' : ''}`}
-            {' · '}Clearance prices are final. While stocks last. All prices include SST.
+            {' · '}Clearance prices are final, no FOST member discount applies. While stocks last. All prices include SST.
           </p>
         </div>
 
@@ -75,23 +71,12 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                   <div className="p-3 md:p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{deal.label}</p>
                     <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{deal.name}</h3>
-                    {isFostMember ? (
-                      <>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-base font-black text-[#F16C10]">RM {getFostPrice(deal.promo).toFixed(2)}</span>
-                          <span className="text-xs line-through text-neutral-400">RM {deal.promo.toFixed(2)}</span>
-                        </div>
-                        <p className="text-[10px] font-semibold mt-0.5 text-green-600">You save RM {(deal.srp - getFostPrice(deal.promo)).toFixed(2)}</p>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-base font-black text-black">RM {deal.promo.toFixed(2)}</span>
-                          <span className="text-xs line-through text-neutral-400">RM {deal.srp.toFixed(2)}</span>
-                        </div>
-                        <p className="text-[10px] font-semibold mt-0.5 text-green-600">You save RM {(deal.srp - deal.promo).toFixed(2)}</p>
-                      </>
-                    )}
+                    {/* Clearance prices are final — no FOST 5% on these items. */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-base font-black text-black">RM {deal.promo.toFixed(2)}</span>
+                      <span className="text-xs line-through text-neutral-400">RM {deal.srp.toFixed(2)}</span>
+                    </div>
+                    <p className="text-[10px] font-semibold mt-0.5 text-green-600">You save RM {(deal.srp - deal.promo).toFixed(2)}</p>
                   </div>
                 </div>
               );

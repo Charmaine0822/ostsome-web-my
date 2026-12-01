@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useCallback, useEffect } from 'rea
 import type { Product } from '../data/products';
 import { createCart, addToCart, getCart } from '../data/shopify';
 import { useAuth } from './AuthContext';
-import { getFostPrice } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
 import { isFlashSaleActiveNow, getFlashPriceForItem } from '../data/flashSale';
 import { trackMetaEvent } from '../lib/metaPixel';
 import { redeemPoints, releasePoints } from '../data/member';
@@ -248,7 +248,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const effectivePrice = (i: CartItem) => {
     const flashPrice = getFlashPriceForItem(i.product.handle, i.selectedOption1);
     if (isFostMember && flashActiveNow && flashPrice !== undefined) return flashPrice;
-    return isFostMember ? getFostPrice(i.variantPrice) : i.variantPrice;
+    return isFostMember && !isFostExcluded(i.product.handle) ? getFostPrice(i.variantPrice) : i.variantPrice;
   };
   const fostSubtotal = isFostMember
     ? items.reduce((sum, i) => sum + effectivePrice(i) * i.qty, 0)
