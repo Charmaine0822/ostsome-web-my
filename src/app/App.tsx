@@ -11,16 +11,24 @@ import { ShoppableSetup } from './components/ShoppableSetup';
 import { DiscoveryByLifestyle } from './components/DiscoveryByLifestyle';
 import { WhyEnthusiasts } from './components/WhyEnthusiasts';
 import { OurStory } from './components/OurStory';
-import { ContactUs } from './components/ContactUs';
-import { TermsOfService } from './components/TermsOfService';
-import { PrivacyPolicy } from './components/PrivacyPolicy';
+import { ContactAndTrust } from './components/ContactAndTrust';
+import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { FostMembership } from './components/FostMembership';
 import { FostMembershipPage } from './components/FostMembershipPage';
+import { WarrantyPage } from './components/WarrantyPage';
+import { SeasonOffClearancePage } from './components/SeasonOffClearancePage';
+import { WelcomePopup } from './components/WelcomePopup';
+import { PointsProductsPage } from './components/PointsProductsPage';
+import { RewardsPage } from './components/RewardsPage';
+import { RewardsPill } from './components/RewardsPill';
 import { ProductListing } from './components/ProductListing';
 import { ProductDetail } from './components/ProductDetail';
 import { BrandsPage } from './components/BrandsPage';
 import { BrandDetail } from './components/BrandDetail';
 import { NavCategoryPage } from './components/NavCategoryPage';
+import { StudyModePage } from './components/StudyModePage';
+import { TravelReadyPage } from './components/TravelReadyPage';
+import { SmartHomePage } from './components/SmartHomePage';
 import { CartProvider, useCart } from './components/CartContext';
 import { AuthProvider } from './components/AuthContext';
 import { CartDrawer } from './components/CartDrawer';
@@ -33,7 +41,7 @@ import type { Tab as AccountTab } from './components/AccountPage';
 import { useProducts } from './hooks/useProducts';
 import type { Product } from './data/products';
 
-type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'fost-membership' | 'terms' | 'privacy';
+type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'season-off-clearance' | 'fost-membership' | 'warranty' | 'points-products' | 'rewards' | 'study-mode' | 'travel-ready' | 'smart-home';
 
 // Everything needed to fully restore a screen — this is what gets stored in
 // browser history so the back/forward buttons can actually move between
@@ -69,12 +77,22 @@ function buildUrl(state: NavState): string {
       return '/launch';
     case 'one-season-off':
       return '/clearance';
+    case 'season-off-clearance':
+      return '/season-off-clearance';
     case 'fost-membership':
       return '/fost';
-    case 'terms':
-      return '/terms';
-    case 'privacy':
-      return '/privacy';
+    case 'warranty':
+      return '/warranty';
+    case 'points-products':
+      return '/points-products';
+    case 'rewards':
+      return '/rewards';
+    case 'study-mode':
+      return '/study-mode';
+    case 'travel-ready':
+      return '/travel-ready';
+    case 'smart-home':
+      return '/smart-home';
     case 'checkout':
       return '/checkout';
     case 'home':
@@ -260,12 +278,22 @@ function AppInner() {
       goTo({ page: 'launch-exclusive' }, { replace: true, scroll: false });
     } else if (path === '/clearance') {
       goTo({ page: 'one-season-off' }, { replace: true, scroll: false });
+    } else if (path === '/season-off-clearance') {
+      goTo({ page: 'season-off-clearance' }, { replace: true, scroll: false });
     } else if (path === '/fost') {
       goTo({ page: 'fost-membership' }, { replace: true, scroll: false });
-    } else if (path === '/terms') {
-      goTo({ page: 'terms' }, { replace: true, scroll: false });
-    } else if (path === '/privacy') {
-      goTo({ page: 'privacy' }, { replace: true, scroll: false });
+    } else if (path === '/rewards') {
+      goTo({ page: 'rewards' }, { replace: true, scroll: false });
+    } else if (path === '/points-products') {
+      goTo({ page: 'points-products' }, { replace: true, scroll: false });
+    } else if (path === '/warranty') {
+      goTo({ page: 'warranty' }, { replace: true, scroll: false });
+    } else if (path === '/study-mode') {
+      goTo({ page: 'study-mode' }, { replace: true, scroll: false });
+    } else if (path === '/travel-ready') {
+      goTo({ page: 'travel-ready' }, { replace: true, scroll: false });
+    } else if (path === '/smart-home') {
+      goTo({ page: 'smart-home' }, { replace: true, scroll: false });
     } else if (window.location.hash !== '#admin') {
       // Establish an initial history entry for the home page so that
       // pressing "back" from the very first navigation has somewhere
@@ -288,9 +316,14 @@ function AppInner() {
     goTo({ page: 'nav-category', navCategory: category });
   };
 
+  const handleNavToLifestylePage = (lifestylePage: 'study-mode' | 'travel-ready' | 'smart-home') => {
+    goTo({ page: lifestylePage });
+  };
+
   const handleNavToProducts = () => goTo({ page: 'products', search: '' });
   const handleNavToHome = () => goTo({ page: 'home' });
   const handleNavToBrands = () => goTo({ page: 'brands' });
+  const handleNavToSeasonOffClearance = () => goTo({ page: 'season-off-clearance' });
 
   const handleSearchNavigate = (query: string) => {
     goTo({ page: 'products', search: query });
@@ -301,13 +334,6 @@ function AppInner() {
     else if (selectedNavCategory) goTo({ page: 'nav-category', navCategory: selectedNavCategory });
     else goTo({ page: 'products' });
   };
-
-  const handleNavToTerms = () => goTo({ page: 'terms' });
-  const handleNavToPrivacy = () => goTo({ page: 'privacy' });
-
-  const handleGoToCheckout = () => { openCart(); };
-  const handleOrderComplete = (_orderNum: string) => {};
-  const handleBackFromCheckout = () => goTo({ page: 'home' });
 
   // Lets any component (e.g. the cart's checkout button for guests) open
   // the login / sign-up modal without prop-drilling.
@@ -320,6 +346,10 @@ function AppInner() {
     return () => window.removeEventListener(AUTH_REQUEST_EVENT, onRequest);
   }, []);
 
+  const handleGoToCheckout = () => { openCart(); };
+  const handleOrderComplete = (_orderNum: string) => {};
+  const handleBackFromCheckout = () => goTo({ page: 'home' });
+
   const showHeader = page !== 'checkout';
 
   return (
@@ -328,24 +358,20 @@ function AppInner() {
         <FostAuthModal
           initialView={authModal.view}
           onClose={() => setAuthModal({ open: false, view: 'login' })}
-          onNavToTerms={() => {
-            setAuthModal({ open: false, view: 'login' });
-            handleNavToTerms();
-          }}
-          onNavToPrivacy={() => {
-            setAuthModal({ open: false, view: 'login' });
-            handleNavToPrivacy();
-          }}
         />
       )}
 
+      <WelcomePopup onSeeRewards={() => goTo({ page: 'rewards' })} />
+      {showHeader && page !== 'rewards' && page !== 'warranty' && <RewardsPill onClick={() => goTo({ page: 'rewards' })} />}
       <CartDrawer />
+      {showHeader && <FloatingWhatsApp />}
 
       {showHeader && (
         <Header
           onNavToProducts={handleNavToProducts}
           onNavToHome={handleNavToHome}
           onNavToBrands={handleNavToBrands}
+          onNavToSeasonOffClearance={handleNavToSeasonOffClearance}
           onNavToCategory={handleNavToNavCategory}
           onSelectProduct={handleSelectProduct}
           onSearchNavigate={handleSearchNavigate}
@@ -365,11 +391,8 @@ function AppInner() {
       {page === 'home' && (
         <>
           <Hero
-            onNavToAllProducts={handleNavToProducts}
-            onNavToHeshAnc={() => { if (heshAncProduct) handleSelectProduct(heshAncProduct); }}
-            onNavToFostSignup={() => setAuthModal({ open: true, view: 'signup' })}
-            onNavToClearance={() => goTo({ page: 'one-season-off' })}
-            onNavToLooki={() => { if (lookiProduct) handleSelectProduct(lookiProduct); }}
+            products={liveProducts}
+            onSelectProduct={handleSelectProduct}
           />
           <FridayFlashDeals
             products={flashDealProducts}
@@ -378,7 +401,7 @@ function AppInner() {
             onJoinFost={() => setAuthModal({ open: true, view: 'signup' })}
           />
           <WhatsNewThisWeek onShopAll={handleNavToProducts} onSelectProduct={handleSelectProduct} />
-          <DiscoveryByLifestyle onNavToCategory={handleNavToNavCategory} onNavToProducts={handleNavToProducts} />
+          <DiscoveryByLifestyle onNavToLifestylePage={handleNavToLifestylePage} />
           <FostMembership
             onJoin={() => setAuthModal({ open: true, view: 'signup' })}
             onLogin={() => setAuthModal({ open: true, view: 'login' })}
@@ -395,7 +418,7 @@ function AppInner() {
           />
           <ShoppableSetup onSelectProduct={handleSelectProduct} />
           <OurStory />
-          <ContactUs />
+          <ContactAndTrust />
         </>
       )}
 
@@ -435,6 +458,27 @@ function AppInner() {
         />
       )}
 
+      {page === 'study-mode' && (
+        <StudyModePage
+          onBack={() => goTo({ page: 'home' })}
+          onSelectProduct={handleSelectProduct}
+        />
+      )}
+
+      {page === 'travel-ready' && (
+        <TravelReadyPage
+          onBack={() => goTo({ page: 'home' })}
+          onSelectProduct={handleSelectProduct}
+        />
+      )}
+
+      {page === 'smart-home' && (
+        <SmartHomePage
+          onBack={() => goTo({ page: 'home' })}
+          onSelectProduct={handleSelectProduct}
+        />
+      )}
+
       {page === 'checkout' && (
         <CheckoutPage
           onBack={handleBackFromCheckout}
@@ -443,6 +487,23 @@ function AppInner() {
       )}
 
       {page === 'admin' && <AdminDashboard />}
+
+      {page === 'rewards' && (
+        <RewardsPage
+          onBack={() => goTo({ page: 'home' })}
+          onShopWithPoints={() => goTo({ page: 'points-products' })}
+          onJoin={() => setAuthModal({ open: true, view: 'signup' })}
+          onLogin={() => setAuthModal({ open: true, view: 'login' })}
+        />
+      )}
+
+      {page === 'points-products' && (
+        <PointsProductsPage
+          onBack={() => goTo({ page: 'home' })}
+          onSelectProduct={handleSelectProduct}
+          onJoinFost={() => setAuthModal({ open: true, view: 'signup' })}
+        />
+      )}
 
       {page === 'launch-exclusive' && (
         <LaunchExclusivePage
@@ -459,6 +520,13 @@ function AppInner() {
         />
       )}
 
+      {page === 'season-off-clearance' && (
+        <SeasonOffClearancePage
+          onBack={() => goTo({ page: 'home' })}
+          onSelectProduct={handleSelectProduct}
+        />
+      )}
+
       {page === 'fost-membership' && (
         <FostMembershipPage
           onBack={() => goTo({ page: 'home' })}
@@ -467,12 +535,13 @@ function AppInner() {
         />
       )}
 
-      {page === 'terms' && (
-        <TermsOfService onBack={() => goTo({ page: 'home' })} />
-      )}
-
-      {page === 'privacy' && (
-        <PrivacyPolicy onBack={() => goTo({ page: 'home' })} />
+      {page === 'warranty' && (
+        <WarrantyPage
+          onViewClaims={() => goTo({ page: 'account', accountTab: 'warranty' })}
+          onBack={() => goTo({ page: 'home' })}
+          onJoin={() => setAuthModal({ open: true, view: 'signup' })}
+          onLogin={() => setAuthModal({ open: true, view: 'login' })}
+        />
       )}
 
       {page === 'account' && (
