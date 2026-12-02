@@ -1,14 +1,15 @@
 // ─── SHOPIFY STOREFRONT API ───────────────────────────────────────────────────
 // Using the Storefront API to fetch products, collections, and handle cart/checkout
 
-const SHOPIFY_STORE_DOMAIN = '3e43e4-81.myshopify.com';
-const SHOPIFY_STOREFRONT_TOKEN = '20057c94117d9205a670492792aaa6aa';
-const SHOPIFY_API_VERSION = '2024-04';
+const SHOPIFY_STORE_DOMAIN = 'outdoor-sports-travel.myshopify.com';
+const SHOPIFY_STOREFRONT_TOKEN = '911a71509040b5d14a4095a3e712b4b6';
+const SHOPIFY_API_VERSION = '2025-10';
 
 const STOREFRONT_API_URL = `https://${SHOPIFY_STORE_DOMAIN}/api/${SHOPIFY_API_VERSION}/graphql.json`;
 
 async function storefrontFetch<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
   const response = await fetch(STOREFRONT_API_URL, {
+    cache: 'no-store',
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -37,9 +38,11 @@ export type ShopifyProduct = {
   handle: string;
   title: string;
   vendor: string;
-  tags: string[];
   productType: string;
   descriptionHtml: string;
+  // Optional FOST member price, set per product in Shopify Admin as the
+  // metafield custom.member_price (see pricing.ts). null when not set.
+  memberPrice?: { value: string } | null;
   images: { edges: { node: { url: string; altText: string | null } }[] };
   variants: {
     edges: {
@@ -92,12 +95,13 @@ export async function fetchAllProducts(): Promise<ShopifyProduct[]> {
 
   while (hasNextPage) {
     const query = `
-      query GetProducts($cursor: String) @inContext(country: MY) {
+      query GetProducts($cursor: String) {
         products(first: 250, after: $cursor) {
           edges {
             node {
-              id handle title vendor tags productType descriptionHtml
-              images(first: 10) { edges { node { url altText } } }
+              id handle title vendor productType descriptionHtml
+              memberPrice: metafield(namespace: "custom", key: "member_price") { value }
+              images(first: 100) { edges { node { url altText } } }
               variants(first: 20) {
                 edges {
                   node {
@@ -133,10 +137,11 @@ export async function fetchAllProducts(): Promise<ShopifyProduct[]> {
 
 export async function fetchProductByHandle(handle: string): Promise<ShopifyProduct | null> {
   const query = `
-    query GetProduct($handle: String!) @inContext(country: MY) {
+    query GetProduct($handle: String!) {
       product(handle: $handle) {
-        id handle title vendor tags productType descriptionHtml
-        images(first: 10) { edges { node { url altText } } }
+        id handle title vendor productType descriptionHtml
+        memberPrice: metafield(namespace: "custom", key: "member_price") { value }
+        images(first: 100) { edges { node { url altText } } }
         variants(first: 20) {
           edges {
             node {
@@ -210,10 +215,7 @@ export async function createCart(discountCodes?: string[], customerAccessToken?:
       // order is associated with their Shopify account — this is what makes
       // it show up under "My Orders" with real status, and lets Shopify
       // checkout pre-fill their saved address.
-      buyerIdentity: {
-        countryCode: 'MY',
-        ...(customerAccessToken ? { customerAccessToken } : {}),
-      },
+      buyerIdentity: customerAccessToken ? { customerAccessToken } : null,
     }
   );
   return data.cartCreate.cart;
@@ -225,7 +227,6 @@ export async function addToCart(cartId: string, variantId: string, quantity: num
       cartLinesAdd(cartId: $cartId, lines: $lines) {
         cart {
           id checkoutUrl totalQuantity
-          discountCodes { code applicable }
           lines(first: 50) {
             edges {
               node {
@@ -380,6 +381,45 @@ export async function customerRegister(input: {
   return { success: true, errors: [] };
 }
 
+// Change the password in Shopify itself, not only in the local UI.
+export async function changeCustomerPassword(
+  token: string,
+  email: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; token?: string; error?: string }> {
+  const verified = await customerLogin(email, currentPassword);
+  if (!verified) return { success: false, error: 'Current password is incorrect.' };
+
+  const query = `
+    mutation ChangeCustomerPassword($token: String!, $customer: CustomerUpdateInput!) {
+      customerUpdate(customerAccessToken: $token, customer: $customer) {
+        customer { id }
+        customerAccessToken { accessToken expiresAt }
+        customerUserErrors { code field message }
+      }
+    }
+  `;
+  const data = await storefrontFetch<{
+    customerUpdate: {
+      customer: { id: string } | null;
+      customerAccessToken: { accessToken: string; expiresAt: string } | null;
+      customerUserErrors: { message: string }[];
+    };
+  }>(query, { token: verified.token, customer: { password: newPassword } });
+  const result = data.customerUpdate;
+  if (result.customerUserErrors.length || !result.customer) {
+    return { success: false, error: result.customerUserErrors[0]?.message ?? 'Could not update password.' };
+  }
+  // Shopify can rotate the customer access token after a password update.
+  // If it does not return one, authenticate with the new password.
+  const nextToken = result.customerAccessToken?.accessToken
+    ?? (await customerLogin(email, newPassword))?.token;
+  return nextToken
+    ? { success: true, token: nextToken }
+    : { success: false, error: 'Password updated. Please log in again with your new password.' };
+}
+
 export async function customerResetPassword(email: string): Promise<boolean> {
   const query = `
     mutation CustomerRecover($email: String!) {
@@ -396,32 +436,12 @@ export async function customerResetPassword(email: string): Promise<boolean> {
   return data.customerRecover.customerUserErrors.length === 0;
 }
 
-// Number of orders the logged-in customer has placed. FOST 5% is a
-// first-order-only perk (Shopify segment "FOST First Order Members"), so the
-// site only shows FOST prices to members with 0 orders. Returns null if the
-// token is invalid/expired or the request fails.
-export async function getCustomerOrderCount(token: string): Promise<number | null> {
-  const query = `
-    query CustomerOrderCount($token: String!) {
-      customer(customerAccessToken: $token) { numberOfOrders }
-    }
-  `;
-  try {
-    const data = await storefrontFetch<{ customer: { numberOfOrders: string } | null }>(query, { token });
-    if (!data.customer) return null;
-    const n = Number(data.customer.numberOfOrders);
-    return Number.isFinite(n) ? n : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function getCustomer(token: string) {
   const query = `
     query GetCustomer($token: String!) {
       customer(customerAccessToken: $token) {
         id firstName lastName email phone
-        defaultAddress { id address1 address2 city province zip country }
+        defaultAddress { id address1 address2 city zip country }
         orders(first: 10) {
           edges {
             node {
@@ -476,7 +496,7 @@ export async function updateCustomerProfile(
 export async function saveCustomerAddress(
   token: string,
   addressId: string | null,
-  address: { address1: string; address2?: string; city: string; province?: string; zip: string; country?: string }
+  address: { address1: string; address2?: string; city: string; zip: string; country?: string }
 ): Promise<{ success: boolean; errors: string[] }> {
   if (addressId) {
     const query = `
