@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ShoppingCart, Eye } from 'lucide-react';
 import type { Product } from '../data/products';
 import { useAuth } from './AuthContext';
-import { getFostPrice, isFostExcluded } from '../data/pricing';
+import { getMemberPrice, SHOW_MEMBER_PRICE_TO_GUESTS } from '../data/pricing';
 import { useFlashSaleActive, getFlashPrice, FLASH_SALE_VARIANT_SCOPE } from '../data/flashSale';
 
 type ProductCardProps = {
@@ -12,11 +12,10 @@ type ProductCardProps = {
 
 export function ProductCard({ product, onClick }: ProductCardProps) {
   const [imgIdx, setImgIdx] = useState(0);
-  const { user, fostPriceEligible } = useAuth();
+  const { user } = useAuth();
   const isFostMember = Boolean(user);
-  // FOST 5% (first order only) is shown to guests and members with no orders
-  // yet — except products listed in FOST_EXCLUDED_HANDLES (pricing.ts).
-  const showFostPrice = fostPriceEligible && !isFostExcluded(product.handle);
+  // Member prices are shown to guests too; checkout requires sign-up.
+  const memberPricing = isFostMember || SHOW_MEMBER_PRICE_TO_GUESTS;
   const flashSaleActive = useFlashSaleActive();
   const flashSalePrice = getFlashPrice(product.handle);
   // Deals scoped to one specific variant (e.g. Hohem's Kit) aren't shown
@@ -32,7 +31,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
     : 0;
   // Stacks on top of any existing sale price — getFostPrice is applied to
   // product.price, which is already the discounted price if one exists.
-  const fostPrice = getFostPrice(product.price);
+  const fostPrice = getMemberPrice(product.handle, product.price);
   const isSoldOut = !product.availableForSale;
 
   return (
@@ -102,34 +101,34 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
             {showFlashPrice ? (
               <>
                 <span className="text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">
-                  RM {flashSalePrice!.toFixed(2)}
+                  SGD {flashSalePrice!.toFixed(2)}
                 </span>
                 <span className="text-xs text-neutral-400 line-through">
-                  RM {product.price.toFixed(2)}
+                  SGD {product.price.toFixed(2)}
                 </span>
               </>
-            ) : showFostPrice ? (
+            ) : memberPricing ? (
               <>
                 <div className="flex items-center gap-1.5">
                   <span className="text-base font-bold text-[#F16C10]">
-                    RM {fostPrice.toFixed(2)}
+                    SGD {fostPrice.toFixed(2)}
                   </span>
                   <span className="text-[8px] font-bold text-white bg-[#F16C10] px-1.5 py-0.5 rounded uppercase tracking-wide">
                     FOST
                   </span>
                 </div>
                 <span className="text-xs text-neutral-400 line-through">
-                  RM {product.price.toFixed(2)}
+                  SGD {product.price.toFixed(2)}
                 </span>
               </>
             ) : (
               <>
                 <span className="text-base font-bold text-black">
-                  RM {product.price.toFixed(2)}
+                  SGD {product.price.toFixed(2)}
                 </span>
                 {hasDiscount && (
                   <span className="text-xs text-neutral-400 line-through">
-                    RM {product.comparePrice!.toFixed(2)}
+                    SGD {product.comparePrice!.toFixed(2)}
                   </span>
                 )}
               </>

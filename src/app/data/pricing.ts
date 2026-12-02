@@ -11,18 +11,24 @@ export const FOST_DISCOUNT_RATE = 0.05; // 5%
 // checkout. See note in CartContext.tsx for how this gets applied automatically.
 export const FOST_DISCOUNT_CODE = 'FOST5';
 
-// Products the site should never show a FOST 5% price for. Currently EMPTY on
-// purpose: FOST5 in Shopify is an "Amount off order" discount (so it can stack
-// with product-specific KOL codes), and order discounts can't exclude
-// individual products — so Season Off Clearance items DO get the 5% at
-// checkout, and the site shows it too. Only add handles here if Shopify is
-// changed so FOST5 really skips them, otherwise site and checkout disagree.
-const FOST_EXCLUDED_HANDLES = new Set<string>([]);
-
-export function isFostExcluded(handle: string): boolean {
-  return FOST_EXCLUDED_HANDLES.has(handle);
-}
-
 export function getFostPrice(price: number): number {
   return Math.round(price * (1 - FOST_DISCOUNT_RATE) * 100) / 100;
 }
+
+// ─── MEMBER PRICE ───────────────────────────────────────────────────────
+// Single entry point for the FOST member price shown on-site (standard 5%).
+// Product-specific discount codes set in Shopify Admin are NOT visible to
+// the website (the Storefront API can't read discount codes), so they only
+// show up at Shopify checkout. No prices are hardcoded here on purpose.
+export function getMemberPriceOverride(_handle: string): number | undefined {
+  return undefined;
+}
+
+export function getMemberPrice(_handle: string, price: number): number {
+  return getFostPrice(price);
+}
+
+// Guests are shown member prices too (as a sign-up hook, same as the MY
+// site); checkout itself requires signing up / logging in, so the price a
+// customer sees is always the member price they actually pay.
+export const SHOW_MEMBER_PRICE_TO_GUESTS = true;

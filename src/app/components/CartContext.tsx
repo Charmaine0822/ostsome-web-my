@@ -1,13 +1,9 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { Product } from '../data/products';
-import { createCart, addToCart, getCart } from '../data/shopify';
+import { createCart, addToCart, removeFromCart, updateCartLine, getCart, fetchProductByHandle } from '../data/shopify';
 import { useAuth } from './AuthContext';
-import { getFostPrice, isFostExcluded } from '../data/pricing';
+import { FOST_DISCOUNT_CODE, getMemberPrice, SHOW_MEMBER_PRICE_TO_GUESTS } from '../data/pricing';
 import { isFlashSaleActiveNow, getFlashPriceForItem } from '../data/flashSale';
-import { trackMetaEvent } from '../lib/metaPixel';
-import { redeemPoints, releasePoints } from '../data/member';
-
-export type PointsApplied = { code: string; pointsUsed: number; amount: number };
 
 export type CartItem = {
   product: Product;
@@ -28,8 +24,7 @@ type CartContextType = {
   totalItems: number;
   subtotal: number;
   isFostMember: boolean;
-  // Show FOST 5% prices in the cart (guests + members with no orders yet).
-  fostPriceEligible: boolean;
+  memberPricing: boolean; // show member prices (true for guests too)
   fostSubtotal: number;
   fostSavings: number;
   isOpen: boolean;
@@ -37,11 +32,6 @@ type CartContextType = {
   closeCart: () => void;
   goToShopifyCheckout: () => Promise<void>;
   checkoutLoading: boolean;
-  pointsApplied: PointsApplied | null;
-  pointsLoading: boolean;
-  pointsError: string;
-  applyPoints: () => Promise<void>;
-  removePoints: () => Promise<void>;
 };
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -59,32 +49,14 @@ function loadPersistedCart(): CartItem[] {
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { user, shopifyToken, fostPriceEligible, requestAuth } = useAuth();
+  const { user, shopifyToken, requestAuth } = useAuth();
   const isFostMember = Boolean(user);
+  // Member prices are displayed to guests too; checkout requires sign-up.
+  const memberPricing = isFostMember || SHOW_MEMBER_PRICE_TO_GUESTS;
 
   const [items, setItems] = useState<CartItem[]>(() => loadPersistedCart());
   const [isOpen, setIsOpen] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [pointsApplied, setPointsApplied] = useState<PointsApplied | null>(null);
-  const [pointsLoading, setPointsLoading] = useState(false);
-  const [pointsError, setPointsError] = useState('');
-
-  // Reserves points for the points-eligible items in the cart and returns a single-use code.
-  const applyPoints = useCallback(async () => {
-    if (!shopifyToken) return;
-    setPointsLoading(true); setPointsError('');
-    try {
-      const lines = items.filter(i => i.shopifyVariantId).map(i => ({ id: i.shopifyVariantId!, qty: i.qty }));
-      const r = await redeemPoints(shopifyToken, lines);
-      setPointsApplied({ code: r.code, pointsUsed: r.pointsUsed, amount: r.amount });
-    } catch (e) { setPointsError(e instanceof Error ? e.message : 'Could not apply points'); }
-    setPointsLoading(false);
-  }, [items, shopifyToken]);
-
-  const removePoints = useCallback(async () => {
-    setPointsApplied(null); setPointsError('');
-    if (shopifyToken) releasePoints(shopifyToken).catch(() => {});
-  }, [shopifyToken]);
 
   // Persist the cart to localStorage on every change, so refreshing the
   // page or navigating back from checkout (via the logo, or the browser's
@@ -131,14 +103,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addItem = useCallback((incoming: Omit<CartItem, 'qty'> & { qty?: number }) => {
     const qty = incoming.qty ?? 1;
-    trackMetaEvent('AddToCart', {
-      content_ids: [incoming.product.handle],
-      content_name: incoming.product.title,
-      content_type: 'product',
-      value: incoming.variantPrice * qty,
-      currency: 'MYR',
-      num_items: qty,
-    });
     setItems(prev => {
       const existingIdx = prev.findIndex(
         i =>
@@ -193,36 +157,81 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const goToShopifyCheckout = useCallback(async () => {
     if (items.length === 0) return;
 
-    // Checkout is members-only: guests must sign up (or log in) first, so the
-    // FOST first-order price they were shown actually applies at checkout.
+    // Checkout is members-only (same as the MY site): guests must sign up
+    // (or log in) first, so the FOST member price they were shown actually
+    // applies at checkout.
     if (!user) {
       requestAuth('signup');
       return;
     }
 
-    // Check if all items have Shopify variant IDs
-    const itemsWithVariants = items.filter(i => i.shopifyVariantId);
+    setCheckoutLoading(true);
 
-    if (itemsWithVariants.length === 0) {
-      // No Shopify variant IDs yet — variants are still loading, open cart and wait
+    // Self-heal items that went into the cart without a Shopify variant ID
+    // (e.g. added before the product page finished loading, or saved in
+    // localStorage by an older version of the site). Previously these were
+    // silently skipped — and if every item was unlinked, the Checkout
+    // button simply did nothing.
+    const resolved = await Promise.all(items.map(async item => {
+      if (item.shopifyVariantId) return item;
+      try {
+        const sp = await fetchProductByHandle(item.product.handle);
+        if (!sp) return item;
+        const edges = sp.variants.edges;
+        let match = edges.length === 1 ? edges[0].node : undefined;
+        if (!match && item.selectedOption1) {
+          match = edges.find(({ node }) => {
+            const vals = (node.selectedOptions ?? []).map(o => o.value);
+            return vals.includes(item.selectedOption1!) &&
+              (!item.selectedOption2 || vals.includes(item.selectedOption2));
+          })?.node;
+        }
+        return match ? { ...item, shopifyVariantId: match.id } : item;
+      } catch {
+        return item;
+      }
+    }));
+    if (resolved.some((r, i) => r.shopifyVariantId !== items[i].shopifyVariantId)) {
+      setItems(resolved);
+    }
+    const unresolved = resolved.filter(i => !i.shopifyVariantId);
+    if (unresolved.length > 0) {
+      alert(
+        `These items can't be checked out right now:\n\n${unresolved.map(i => `• ${i.product.title}`).join('\n')}\n\n` +
+        'Please remove them from your cart, or open the product page and add them again (choosing a colour/option if shown).'
+      );
       setCheckoutLoading(false);
       return;
     }
+    const itemsWithVariants = resolved;
 
-    trackMetaEvent('InitiateCheckout', {
-      content_ids: itemsWithVariants.map(i => i.product.handle),
-      content_type: 'product',
-      value: itemsWithVariants.reduce((sum, i) => sum + i.variantPrice * i.qty, 0),
-      currency: 'MYR',
-      num_items: itemsWithVariants.reduce((sum, i) => sum + i.qty, 0),
-    });
-
-    setCheckoutLoading(true);
     try {
-      // FOST5 is an automatic order discount, not a discount code.
-      // Shopify evaluates eligibility using the customer linked to this cart.
+      // If the cart contains a flash-sale item during the active window, we
+      // deliberately do NOT pass the FOST5 code. Both FOST5 and the Friday
+      // Flash Deal automatic discount have "combine with other product
+      // discounts" turned off in Shopify Admin — that's what stops them
+      // stacking on the SAME item. But if FOST5 is already applied to the
+      // cart as a code, Shopify may not swap it out for the larger
+      // automatic discount, since neither is allowed to combine. Skipping
+      // the code here gives the automatic (bigger) discount room to apply.
+      // Trade-off: any OTHER non-flash items in the same cart temporarily
+      // lose their 5% FOST discount too, for the duration of this one
+      // checkout — acceptable for a 1-hour window, but worth knowing.
+      const cartHasFlashItem = items.some(
+        i => getFlashPriceForItem(i.product.handle, i.selectedOption1) !== undefined
+      );
+      const skipFostCode = isFlashSaleActiveNow() && cartHasFlashItem;
+
+      // Create a Shopify cart with the first item. For FOST members, pass the
+      // FOST5 discount code so the 5% off is applied on Shopify's side too —
+      // this keeps what's shown on-site and what's actually charged in sync.
+      // (Requires a "FOST5" discount code to exist and be active in Shopify
+      // Admin → Discounts, set to 5% off all products.)
+      // Passing the customer's token here links the resulting order to their
+      // Shopify account (see comment on createCart) — this is what makes
+      // "My Orders" and status tracking work for logged-in FOST members.
       let cart = await createCart(
-        pointsApplied ? [pointsApplied.code] : undefined,
+        isFostMember && !skipFostCode ? [FOST_DISCOUNT_CODE] : undefined,
         shopifyToken ?? undefined
       );
 
@@ -249,7 +258,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       alert('Something went wrong. Please try again.');
       setCheckoutLoading(false);
     }
-  }, [items, user, requestAuth, isFostMember, shopifyToken, pointsApplied]);
+  }, [items, user, requestAuth, isFostMember, shopifyToken]);
 
   const totalItems = items.reduce((sum, i) => sum + i.qty, 0);
   const subtotal = items.reduce((sum, i) => sum + i.variantPrice * i.qty, 0);
@@ -257,9 +266,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const effectivePrice = (i: CartItem) => {
     const flashPrice = getFlashPriceForItem(i.product.handle, i.selectedOption1);
     if (isFostMember && flashActiveNow && flashPrice !== undefined) return flashPrice;
-    return fostPriceEligible && !isFostExcluded(i.product.handle) ? getFostPrice(i.variantPrice) : i.variantPrice;
+    return memberPricing ? getMemberPrice(i.product.handle, i.variantPrice) : i.variantPrice;
   };
-  const fostSubtotal = fostPriceEligible
+  const fostSubtotal = memberPricing
     ? items.reduce((sum, i) => sum + effectivePrice(i) * i.qty, 0)
     : subtotal;
   const fostSavings = subtotal - fostSubtotal;
@@ -267,10 +276,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   return (
     <CartContext.Provider value={{
       items, addItem, removeItem, updateQty, clearCart,
-      totalItems, subtotal, isFostMember, fostPriceEligible, fostSubtotal, fostSavings,
+      totalItems, subtotal, isFostMember, memberPricing, fostSubtotal, fostSavings,
       isOpen, openCart: () => setIsOpen(true), closeCart: () => setIsOpen(false),
       goToShopifyCheckout, checkoutLoading,
-      pointsApplied, pointsLoading, pointsError, applyPoints, removePoints,
     }}>
       {children}
     </CartContext.Provider>
