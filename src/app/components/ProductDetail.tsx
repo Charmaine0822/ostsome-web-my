@@ -1,15 +1,15 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, ShoppingCart, Star, Shield, Truck, RefreshCw, Check, X } from 'lucide-react';
 import type { Product } from '../data/products';
-import { getVariants } from '../data/productVariants';
-import type { ProductVariant } from '../data/productVariants';
+import { getVariants, type ProductVariant } from '../data/productVariants';
 import { useCart } from './CartContext';
 import { useAuth } from './AuthContext';
 import { fetchProductByHandle } from '../data/shopify';
-import { getFostPrice, getMemberPrice, getMemberPriceOverride, setMemberPriceFromShopify, SHOW_MEMBER_PRICE_TO_GUESTS } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
 import luckyDrawImg from '../../imports/rubyoung-lucky-draw.jpg';
 import { useFlashSaleActive, getFlashPrice, FLASH_SALE_VARIANT_SCOPE } from '../data/flashSale';
 import { getCampaignDeal } from '../data/campaignDeals';
+import { trackMetaEvent } from '../lib/metaPixel';
 
 // Variant lookups are keyed by SKU, not by option display values. Option
 // values (e.g. a colour name) can drift between the static
@@ -36,22 +36,16 @@ type ProductDetailProps = {
 const RUBYOUNG_SPIN_HANDLES = ['rubyoung-spin'];
 
 export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProps) {
-  const { user } = useAuth();
+  const { user, fostPriceEligible } = useAuth();
   const isFostMember = Boolean(user);
-  // Member prices are shown to guests too (sign-up hook, same as MY site);
-  // checkout requires sign-up, so the member price is what they'll pay.
-  const memberPricing = isFostMember || SHOW_MEMBER_PRICE_TO_GUESTS;
-  const memberPriceOverride = getMemberPriceOverride(product.handle);
+  // Products listed in FOST_EXCLUDED_HANDLES (pricing.ts) never show FOST 5%.
+  const fostEligible = !isFostExcluded(product.handle);
+  // FOST 5% is a first-order perk: shown to guests (as a sign-up hook) and to
+  // members with no orders yet. Members who've already ordered see normal prices.
+  const memberPricing = fostPriceEligible && fostEligible;
   const flashSaleActive = useFlashSaleActive();
   const flashSalePrice = getFlashPrice(product.handle);
   const [activeImg, setActiveImg] = useState(0);
-  // Swipe support for the product gallery on touch devices — the prev/next
-  // arrows are hover-only (opacity-0 group-hover:opacity-100), which never
-  // triggers on mobile, so touch users previously had to tap each thumbnail
-  // individually. touchStartX/touchDeltaX track the drag; a swipe past
-  // SWIPE_THRESHOLD_PX advances/retreats activeImg on touch end.
-  const touchStartX = useRef<number | null>(null);
-  const touchDeltaX = useRef(0);
   const [qty, setQty] = useState(1);
   const [selectedOption1, setSelectedOption1] = useState<string | null>(null);
   const [selectedOption2, setSelectedOption2] = useState<string | null>(null);
@@ -81,16 +75,25 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
   // reason: SKU is stable, the static file is not.
   const [shopifyPrices, setShopifyPrices] = useState<Record<string, number>>({});
   const [shopifyCompareAtPrices, setShopifyCompareAtPrices] = useState<Record<string, number | null>>({});
+  // Fallback variant list built from live Shopify data (selectedOptions),
+  // used only when this product's handle has no entry in the static
+  // productVariants.ts snapshot — see the "Variant not linked to Shopify"
+  // root-cause note in the fetch effect below.
+  const [liveVariantsFallback, setLiveVariantsFallback] = useState<ProductVariant[]>([]);
+  const [shopifyFetchError, setShopifyFetchError] = useState(false);
   const [variantsLoaded, setVariantsLoaded] = useState(false);
-  // Variant list built from live Shopify data. Only used when the product
-  // has no entry in the static productVariants.ts snapshot — e.g. a
-  // product created in Shopify after that file was last generated (TDM Neo
-  // was one). Without this, a new product with real Color/Size variants
-  // shows no option picker at all, and no variant can be linked for checkout.
-  const [liveVariantList, setLiveVariantList] = useState<ProductVariant[]>([]);
-  const [liveGallery, setLiveGallery] = useState<string[] | null>(null);
-  const [liveVariantImages, setLiveVariantImages] = useState<Record<string, string>>({});
   const [stockWarning, setStockWarning] = useState<{ requested: number; available: number; intent: 'cart' | 'checkout' } | null>(null);
+
+  // Meta Pixel: record a product view on the custom Netlify storefront.
+  useEffect(() => {
+    trackMetaEvent('ViewContent', {
+      content_ids: [product.handle],
+      content_name: product.title,
+      content_type: 'product',
+      value: product.price,
+      currency: 'MYR',
+    });
+  }, [product.handle, product.title, product.price]);
 
   // Show lucky draw popup if arrived via QR (URL contains /products/)
   useEffect(() => {
@@ -108,62 +111,51 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
   // override, not just availability.
   useEffect(() => {
     let cancelled = false;
-    setLiveGallery(null);
-    setLiveVariantImages({});
-    setLiveVariantList([]);
     setVariantsLoaded(false);
+    setShopifyFetchError(false);
+    setLiveVariantsFallback([]);
+    setShopifyPrices({});
+    setShopifyCompareAtPrices({});
     fetchProductByHandle(product.handle).then(sp => {
       if (cancelled) return;
-      if (!sp) { setVariantsLoaded(true); return; }
-      // Refresh this product's member price from Shopify (metafield
-      // custom.member_price) before the state updates below re-render.
-      setMemberPriceFromShopify(sp.handle, sp.memberPrice?.value);
-      setLiveGallery(sp.images.edges.map(({ node }) => node.url));
-      const imageMap: Record<string, string> = {};
+      if (!sp) { setShopifyFetchError(true); setVariantsLoaded(true); return; }
       const idMap: Record<string, string> = {};
       const availMap: Record<string, boolean> = {};
       const qtyMap: Record<string, number | null> = {};
       const priceMap: Record<string, number> = {};
       const compareAtMap: Record<string, number | null> = {};
+      // Built alongside the maps above from the SAME live Shopify response —
+      // used only as a fallback when productVariants.ts has no static entry
+      // for this handle (e.g. a MY-only product like Theragun PRO Plus that
+      // was never added to that SG-originated snapshot). Without this,
+      // any product missing from the static file with more than one real
+      // Shopify variant renders no option-selector UI at all, so
+      // selectedVariant/shopifyVariantId can never resolve — that's the
+      // "Variant not linked to Shopify" bug. selectedOptions was already
+      // being fetched here and simply unused until now.
+      const fallbackVariants: ProductVariant[] = [];
+      const curatedVariants = getVariants(product.handle);
       sp.variants.edges.forEach(({ node }) => {
-        const key = skuKey(node.sku);
-        if (node.image?.url) imageMap[key] = node.image.url;
+        // Some Shopify variants have no SKU. Use their GID as a unique
+        // lookup key so two blank SKUs cannot overwrite each other.
+        const key = skuKey(node.sku || node.id);
         idMap[key] = node.id;
         availMap[key] = node.availableForSale;
         qtyMap[key] = node.quantityAvailable ?? null;
         priceMap[key] = parseFloat(node.price.amount);
         compareAtMap[key] = node.compareAtPrice ? parseFloat(node.compareAtPrice.amount) : null;
-        // Also register every variant under its own GID. Live-built variants
-        // (see liveVariantList) fall back to the GID as their key when the
-        // variant has no SKU, so several SKU-less variants don't all collide
-        // on the single 'default' key.
-        idMap[node.id] = node.id;
-        if (node.image?.url) imageMap[node.id] = node.image.url;
-        availMap[node.id] = node.availableForSale;
-        qtyMap[node.id] = node.quantityAvailable ?? null;
-        priceMap[node.id] = parseFloat(node.price.amount);
-        compareAtMap[node.id] = node.compareAtPrice ? parseFloat(node.compareAtPrice.amount) : null;
+
+        const [opt1, opt2] = node.selectedOptions ?? [];
+        fallbackVariants.push({
+          option1Name: opt1?.name ?? null,
+          option1Value: opt1?.value ?? 'Default Title',
+          option2Name: opt2?.name,
+          option2Value: opt2?.value,
+          price: parseFloat(node.price.amount),
+          image: node.image?.url ?? curatedVariants.find(v => v.sku && v.sku === node.sku)?.image,
+          sku: node.sku || node.id,
+        });
       });
-      // Build a variant list from live data, for products missing from the
-      // static snapshot. A lone "Default Title" variant means no real
-      // options, so nothing to pick in that case.
-      const edges = sp.variants.edges;
-      const hasRealOptions = edges.length > 1 ||
-        edges.some(({ node }) => node.selectedOptions?.some(o => o.name !== 'Title'));
-      if (hasRealOptions) {
-        setLiveVariantList(edges.map(({ node }) => {
-          const [o1, o2] = node.selectedOptions ?? [];
-          return {
-            option1Name: o1?.name ?? null,
-            option1Value: o1?.value ?? node.title,
-            option2Name: o2?.name,
-            option2Value: o2?.value,
-            price: parseFloat(node.price.amount),
-            image: node.image?.url,
-            sku: node.sku && node.sku.trim() !== '' ? node.sku : node.id,
-          };
-        }));
-      }
       // Single-variant products (no colour/size choices) are often absent
       // from productVariants.ts entirely, so selectedVariant never gets
       // set and the app-side lookup always falls back to the literal key
@@ -175,38 +167,40 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
       if (sp.variants.edges.length === 1) {
         const only = sp.variants.edges[0].node;
         idMap['default'] = only.id;
-        if (only.image?.url) imageMap['default'] = only.image.url;
         availMap['default'] = only.availableForSale;
         qtyMap['default'] = only.quantityAvailable ?? null;
         priceMap['default'] = parseFloat(only.price.amount);
         compareAtMap['default'] = only.compareAtPrice ? parseFloat(only.compareAtPrice.amount) : null;
       }
-      setLiveVariantImages(imageMap);
       setShopifyVariants(idMap);
       setShopifyAvailability(availMap);
       setShopifyQuantity(qtyMap);
       setShopifyPrices(priceMap);
       setShopifyCompareAtPrices(compareAtMap);
+      setLiveVariantsFallback(fallbackVariants);
       setVariantsLoaded(true);
-    }).catch(() => { if (!cancelled) setVariantsLoaded(true); });
+    }).catch(() => {
+      if (!cancelled) { setShopifyFetchError(true); setVariantsLoaded(true); }
+    });
     return () => { cancelled = true; };
   }, [product.handle]);
 
-  const staticVariants = useMemo(() => getVariants(product.handle), [product.handle]);
-  const variants = useMemo(
-    () => (staticVariants.length > 0 ? staticVariants : liveVariantList),
-    [staticVariants, liveVariantList]
-  );
+  // Static productVariants.ts is preferred when it has an entry (it carries
+  // hand-curated image assignments per colour that the live fetch doesn't
+  // replicate as reliably) — but when a handle is missing from that static
+  // snapshot entirely, fall back to the live-derived list above instead of
+  // silently rendering no option selector. See the fetch effect above for
+  // why this fallback exists.
+  const staticVariants = getVariants(product.handle);
+  const variants = liveVariantsFallback.length > 0 ? liveVariantsFallback : staticVariants;
 
   // Default to the first listed variant option so the price shown reflects
   // an actual variant right away, instead of falling back to the base
   // product.price until the customer manually picks one.
   useEffect(() => {
-    if (variants.length > 0 && selectedOption1 === null) {
+    if (variants.length > 0 && (!selectedOption1 || !variants.some(v => v.option1Value === selectedOption1 && (!selectedOption2 || v.option2Value === selectedOption2)))) {
       setSelectedOption1(variants[0].option1Value);
-      if (variants[0].option2Value) {
-        setSelectedOption2(variants[0].option2Value);
-      }
+      setSelectedOption2(variants[0].option2Value ?? null);
     }
   }, [variants]);
 
@@ -253,26 +247,20 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
   // (the base product's default variant, ignoring whichever variant the
   // customer actually has selected), which had the same staleness problem
   // as activePrice did.
-  const effectiveComparePrice = liveCompareAtPrice ?? product.comparePrice;
+  const effectiveComparePrice = Object.prototype.hasOwnProperty.call(shopifyCompareAtPrices, liveVariantKey)
+    ? liveCompareAtPrice : product.comparePrice;
   const hasDiscount = Boolean(effectiveComparePrice && effectiveComparePrice > activePrice);
   const discountPct = hasDiscount
     ? Math.round(((effectiveComparePrice! - activePrice) / effectiveComparePrice!) * 100)
     : 0;
 
-  const getVariantImage = (variant: (typeof variants)[number] | undefined): string | undefined => {
-    if (!variant) return undefined;
-    return liveVariantImages[skuKey(variant.sku)] ?? (liveGallery === null ? variant.image : undefined);
-  };
-
   const allImages = useMemo(() => {
-    const gallery = liveGallery ?? product.images;
-    const variantImgs = variants.map(v => liveVariantImages[skuKey(v.sku)] ?? (liveGallery === null ? v.image : undefined))
+    const variantImgs = variants
+      .map(v => v.image)
       .filter((img): img is string => Boolean(img));
-    return [...new Set([...gallery, ...variantImgs])];
-  }, [liveGallery, liveVariantImages, product.images, variants]);
-
-  useEffect(() => { setActiveImg(0); }, [product.handle]);
-  useEffect(() => { setActiveImg(i => Math.min(i, Math.max(0, allImages.length - 1))); }, [allImages]);
+    const combined = [...product.images, ...variantImgs];
+    return [...new Set(combined)] as string[];
+  }, [product.images, variants]);
 
   const isColourOption = (name: string | null) =>
     name?.toLowerCase().includes('color') || name?.toLowerCase().includes('colour');
@@ -281,30 +269,6 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
   // and confirmed every combo containing this value is unavailable — before
   // the fetch resolves, we treat everything as available to avoid a flash
   // of grey swatches on first paint.
-  const SWIPE_THRESHOLD_PX = 40;
-
-  function handleGalleryTouchStart(e: React.TouchEvent) {
-    touchStartX.current = e.touches[0].clientX;
-    touchDeltaX.current = 0;
-  }
-
-  function handleGalleryTouchMove(e: React.TouchEvent) {
-    if (touchStartX.current === null) return;
-    touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
-  }
-
-  function handleGalleryTouchEnd() {
-    if (allImages.length > 1 && Math.abs(touchDeltaX.current) > SWIPE_THRESHOLD_PX) {
-      if (touchDeltaX.current < 0) {
-        setActiveImg((i) => (i + 1) % allImages.length); // swiped left → next
-      } else {
-        setActiveImg((i) => (i - 1 + allImages.length) % allImages.length); // swiped right → prev
-      }
-    }
-    touchStartX.current = null;
-    touchDeltaX.current = 0;
-  }
-
   function isOption1ValueAvailable(val: string): boolean {
     if (!variantsLoaded || Object.keys(shopifyAvailability).length === 0) return true;
     const matching = variants.filter(v => v.option1Value === val);
@@ -357,9 +321,9 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
     setSelectedOption1(val);
     setSelectedOption2(null);
     if (isColourOption(option1Name)) {
-      const v = variants.find(vv => vv.option1Value === val && getVariantImage(vv));
-      if (getVariantImage(v)) {
-        const idx = allImages.indexOf(getVariantImage(v)!);
+      const v = variants.find(vv => vv.option1Value === val && vv.image);
+      if (v?.image) {
+        const idx = allImages.indexOf(v.image);
         if (idx !== -1) setActiveImg(idx);
       }
     }
@@ -370,10 +334,10 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
     const v = variants.find(vv =>
       (!selectedOption1 || vv.option1Value === selectedOption1) &&
       vv.option2Value === val &&
-      getVariantImage(vv)
+      vv.image
     );
-    if (getVariantImage(v)) {
-      const idx = allImages.indexOf(getVariantImage(v)!);
+    if (v?.image) {
+      const idx = allImages.indexOf(v.image);
       if (idx !== -1) setActiveImg(idx);
     }
   }
@@ -381,20 +345,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
   const needsOption1 = variants.length > 0 && option1Name && option1Name !== 'Title';
   const needsOption2 = option2Values.length > 0 && option2Name;
 
-  // The Shopify variant GID for the current selection, or null if it can't
-  // be linked (yet). Items without one cannot go through Shopify checkout.
-  function currentVariantId(): string | null {
-    const key = skuKey(selectedVariant?.sku);
-    return shopifyVariants[key] || shopifyVariants['default'] || null;
-  }
-
   function getMissingOptionsMessage(): string | null {
-    // Previously the customer could tap Add to Cart before the live Shopify
-    // fetch had finished; the item then went into the cart with no variant
-    // ID ("Variant not linked to Shopify") and could never be checked out.
-    if (!variantsLoaded) {
-      return 'Loading product details, please try again in a moment.';
-    }
     if (needsOption1 && !selectedOption1 && needsOption2 && !selectedOption2) {
       return `Please select a ${option1Name} and ${option2Name} before adding to cart.`;
     }
@@ -407,13 +358,11 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
     if (!selectedVariantAvailable) {
       return 'Sorry, this option is currently out of stock.';
     }
-    if (!currentVariantId()) {
-      return 'Sorry, this item is not available for online checkout right now.';
-    }
     return null;
   }
 
   function handleAddToCart() {
+    if (!variantsLoaded || shopifyFetchError || !shopifyVariants[skuKey(selectedVariant?.sku)] && !shopifyVariants['default']) return;
     const error = getMissingOptionsMessage();
     if (error) {
       setValidationError(error);
@@ -439,7 +388,10 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
       selectedOption2,
       variantPrice: activePrice,
       variantImage: selectedVariant?.image ?? product.images[0],
-      shopifyVariantId: currentVariantId(),
+      shopifyVariantId: (() => {
+        const key = skuKey(selectedVariant?.sku);
+        return shopifyVariants[key] || shopifyVariants['default'] || null;
+      })(),
       qty,
     });
     setAddedToCart(true);
@@ -447,6 +399,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
   }
 
   function handleBuyNow() {
+    if (!variantsLoaded || shopifyFetchError || !shopifyVariants[skuKey(selectedVariant?.sku)] && !shopifyVariants['default']) return;
     const error = getMissingOptionsMessage();
     if (error) {
       setValidationError(error);
@@ -465,7 +418,10 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
       selectedOption2,
       variantPrice: activePrice,
       variantImage: selectedVariant?.image ?? product.images[0],
-      shopifyVariantId: currentVariantId(),
+      shopifyVariantId: (() => {
+        const key = skuKey(selectedVariant?.sku);
+        return shopifyVariants[key] || shopifyVariants['default'] || null;
+      })(),
       qty,
     });
     onCheckout?.();
@@ -486,7 +442,10 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
       selectedOption2,
       variantPrice: activePrice,
       variantImage: selectedVariant?.image ?? product.images[0],
-      shopifyVariantId: currentVariantId(),
+      shopifyVariantId: (() => {
+        const key = skuKey(selectedVariant?.sku);
+        return shopifyVariants[key] || shopifyVariants['default'] || null;
+      })(),
       qty: clampedQty,
     });
     if (intent === 'checkout') onCheckout?.();
@@ -638,13 +597,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
 
           {/* Image Gallery */}
           <div className="flex flex-col gap-4">
-            <div
-              className="relative rounded-2xl overflow-hidden bg-neutral-50 border border-neutral-100 group touch-pan-y"
-              style={{ aspectRatio: '1 / 1' }}
-              onTouchStart={handleGalleryTouchStart}
-              onTouchMove={handleGalleryTouchMove}
-              onTouchEnd={handleGalleryTouchEnd}
-            >
+            <div className="relative rounded-2xl overflow-hidden bg-neutral-50 border border-neutral-100 group" style={{ aspectRatio: '1 / 1' }}>
               <img
                 src={allImages[activeImg] ?? product.images[0]}
                 alt={product.title}
@@ -655,13 +608,13 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                 <>
                   <button
                     onClick={() => setActiveImg((i) => (i - 1 + allImages.length) % allImages.length)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 hover:bg-white shadow rounded-full flex items-center justify-center text-black transition opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 hover:bg-white shadow rounded-full flex items-center justify-center text-black transition opacity-0 group-hover:opacity-100"
                   >
                     <ChevronLeft size={18} />
                   </button>
                   <button
                     onClick={() => setActiveImg((i) => (i + 1) % allImages.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 hover:bg-white shadow rounded-full flex items-center justify-center text-black transition opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 hover:bg-white shadow rounded-full flex items-center justify-center text-black transition opacity-0 group-hover:opacity-100"
                   >
                     <ChevronRight size={18} />
                   </button>
@@ -697,21 +650,14 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
           <div className="flex flex-col">
             <div className="flex items-center gap-3 mb-3">
               <span className="text-xs font-bold text-[#F16C10] uppercase tracking-widest">{product.vendor}</span>
-              <span className="text-xs text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">{product.category}</span>
+              <span className="text-xs text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">{product.navCategory}</span>
             </div>
 
             <h1 className="text-2xl md:text-3xl font-bold text-black leading-tight mb-4">{product.title}</h1>
 
-            <div className="flex items-center gap-2 mb-5">
-              <div className="flex items-center gap-0.5">
-                {[1,2,3,4,5].map((s) => (
-                  <Star key={s} size={14} className={s <= 4 ? 'text-amber-400 fill-amber-400' : 'text-neutral-200 fill-neutral-200'} />
-                ))}
-              </div>
-              <span className="text-xs text-neutral-400">(24 reviews)</span>
-            </div>
-
-            {showFlashPrice ? (
+            {!variantsLoaded || shopifyFetchError ? (
+              <p className="mb-2 text-sm text-neutral-600">{shopifyFetchError ? 'Price unavailable. Please refresh the page.' : 'Loading current price…'}</p>
+            ) : showFlashPrice ? (
               <div className="mb-1">
                 <div className="mb-1.5">
                   <span className="text-[10px] font-bold text-white bg-gradient-to-r from-orange-500 to-pink-500 px-2 py-0.5 rounded-full uppercase tracking-wide animate-pulse">
@@ -720,9 +666,9 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                 </div>
                 <div className="flex items-baseline gap-3">
                   <span className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">
-                    SGD {flashSalePrice!.toFixed(2)}
+                    RM {flashSalePrice!.toFixed(2)}
                   </span>
-                  <span className="text-lg text-neutral-400 line-through">SGD {activePrice.toFixed(2)}</span>
+                  <span className="text-lg text-neutral-400 line-through">RM {activePrice.toFixed(2)}</span>
                 </div>
                 <p className="text-xs text-neutral-400 mt-1">
                   FOST Friday Flash Deal price — applied automatically at checkout, while stock lasts.
@@ -732,49 +678,49 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
               <div className="mb-1">
                 <div className="mb-1.5">
                   <span className="text-[10px] font-bold text-white bg-[#F16C10] px-2 py-0.5 rounded-full uppercase tracking-wide">
-                    {campaignDeal!.campaign === 'launch' ? 'Early Bird' : 'Clearance'}
+                    {campaignDeal!.label === 'Launch Exclusive' ? 'Early Bird' : 'Clearance'}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-3">
                   <span className="text-3xl font-bold text-[#F16C10]">
-                    SGD {(memberPricing ? getFostPrice(campaignDeal!.promo) : campaignDeal!.promo).toFixed(2)}
+                    RM {(memberPricing ? getFostPrice(campaignDeal!.promo) : campaignDeal!.promo).toFixed(2)}
                   </span>
                   <span className="text-lg text-neutral-400 line-through">
-                    SGD {(memberPricing ? campaignDeal!.promo : campaignDeal!.srp).toFixed(2)}
+                    RM {(memberPricing ? campaignDeal!.promo : campaignDeal!.srp).toFixed(2)}
                   </span>
                 </div>
                 {memberPricing && (
-                  <p className="text-xs text-neutral-400 mt-1">Original price SGD {campaignDeal!.srp.toFixed(2)} — now with an extra 5% FOST member discount</p>
+                  <p className="text-xs text-neutral-400 mt-1">Original price RM {campaignDeal!.srp.toFixed(2)} — now with an extra 5% FOST member discount</p>
                 )}
               </div>
             ) : memberPricing ? (
               <div className="mb-1">
                 <div className="flex items-baseline gap-3">
-                  <span className="text-3xl font-bold text-[#F16C10]">SGD {getMemberPrice(product.handle, activePrice).toFixed(2)}</span>
-                  <span className="text-lg text-neutral-400 line-through">SGD {activePrice.toFixed(2)}</span>
+                  <span className="text-3xl font-bold text-[#F16C10]">RM {getFostPrice(activePrice).toFixed(2)}</span>
+                  <span className="text-lg text-neutral-400 line-through">RM {activePrice.toFixed(2)}</span>
                   <span className="text-[10px] font-bold text-white bg-[#F16C10] px-2 py-0.5 rounded-full uppercase tracking-wide">FOST Price</span>
                 </div>
-                {hasDiscount && memberPriceOverride === undefined && (
-                  <p className="text-xs text-neutral-400 mt-1">Original price SGD {effectiveComparePrice!.toFixed(2)} — now with an extra 5% FOST member discount</p>
+                {hasDiscount && (
+                  <p className="text-xs text-neutral-400 mt-1">Original price RM {effectiveComparePrice!.toFixed(2)} — now with an extra 5% FOST member discount</p>
                 )}
               </div>
             ) : (
               <div className="flex items-baseline gap-3 mb-1">
-                <span className="text-3xl font-bold text-black">SGD {activePrice.toFixed(2)}</span>
+                <span className="text-3xl font-bold text-black">RM {activePrice.toFixed(2)}</span>
                 {hasDiscount && (
-                  <span className="text-lg text-neutral-400 line-through">SGD {effectiveComparePrice!.toFixed(2)}</span>
+                  <span className="text-lg text-neutral-400 line-through">RM {effectiveComparePrice!.toFixed(2)}</span>
                 )}
               </div>
             )}
-            {!isFostMember && (
+            {!isFostMember && memberPricing && (
               <p className="text-xs text-[#F16C10] font-semibold mb-5">
-                FOST member price — sign up free to check out at this price.
+                FOST member price — join free to get 5% off your first order.
               </p>
             )}
-            {isFostMember && <div className="mb-5" />}
+            {!(!isFostMember && memberPricing) && <div className="mb-5" />}
 
             <p className="text-xs text-neutral-500 mb-6 bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
-              Or 3 payments of <strong className="text-black">SGD {((showFlashPrice ? flashSalePrice! : showCampaignPrice ? (memberPricing ? getFostPrice(campaignDeal!.promo) : campaignDeal!.promo) : memberPricing ? getMemberPrice(product.handle, activePrice) : activePrice) / 3).toFixed(2)}</strong> with Atome. Taxes included.
+              Or 3 payments of <strong className="text-black">RM {((showFlashPrice ? flashSalePrice! : showCampaignPrice ? (memberPricing ? getFostPrice(campaignDeal!.promo) : campaignDeal!.promo) : memberPricing ? getFostPrice(activePrice) : activePrice) / 3).toFixed(2)}</strong> with Atome. Taxes included.
             </p>
 
             {/* Option 1 */}
@@ -792,7 +738,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                 {isColourOption(option1Name) ? (
                   <div className="flex flex-wrap gap-2">
                     {option1Values.map((val) => {
-                      const v = variants.find(vv => vv.option1Value === val && getVariantImage(vv));
+                      const v = variants.find(vv => vv.option1Value === val && vv.image);
                       const available = isOption1ValueAvailable(val);
                       return (
                         <button
@@ -805,8 +751,8 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                               : 'border-neutral-200 hover:border-neutral-400'
                           } ${!available ? 'opacity-40 grayscale' : ''}`}
                         >
-                          {getVariantImage(v) ? (
-                            <img src={getVariantImage(v)} alt={val} className="w-full h-full object-cover" />
+                          {v?.image ? (
+                            <img src={v.image} alt={val} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full bg-neutral-100 flex items-center justify-center text-[8px] text-neutral-400 p-0.5 text-center leading-tight">
                               {val}
@@ -876,8 +822,8 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                               : 'border-neutral-200 hover:border-neutral-400'
                           } ${!available ? 'opacity-40 grayscale' : ''}`}
                         >
-                          {getVariantImage(v) ? (
-                            <img src={getVariantImage(v)} alt={val} className="w-full h-full object-cover" />
+                          {v?.image ? (
+                            <img src={v.image} alt={val} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full bg-neutral-100 flex items-center justify-center text-[8px] text-neutral-400 p-0.5 text-center leading-tight">
                               {val}
@@ -938,6 +884,10 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                 <div className="w-full bg-neutral-100 text-neutral-400 font-bold py-4 rounded-xl flex items-center justify-center text-sm uppercase tracking-wide">
                   Sold Out
                 </div>
+              ) : !variantsLoaded || shopifyFetchError ? (
+                <div className="w-full bg-neutral-100 text-neutral-500 py-4 rounded-xl text-center text-sm">
+                  {shopifyFetchError ? 'Unable to load current product details. Please refresh.' : 'Loading product details…'}
+                </div>
               ) : (
                 <>
                   <button
@@ -966,8 +916,8 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
 
             <div className="grid grid-cols-3 gap-3 mb-8">
               {[
-                { icon: Truck, label: 'Free shipping', sub: 'Orders over SGD 150' },
-                { icon: Shield, label: 'Warranty', sub: '1-year coverage' },
+                { icon: Truck, label: 'Free shipping', sub: 'RM400+ · Peninsular Malaysia' },
+                { icon: Shield, label: 'Warranty', sub: product.vendor?.toLowerCase() === 'satechi' ? '2 years + 3 months extended' : '1 year + 3 months extended' },
                 { icon: RefreshCw, label: 'Easy returns', sub: '30-day policy' },
               ].map(({ icon: Icon, label, sub }) => (
                 <div key={label} className="flex flex-col items-center text-center p-3 bg-neutral-50 rounded-xl">

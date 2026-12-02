@@ -1,16 +1,17 @@
-import { Search, ShoppingCart, User, Menu, ChevronLeft, ChevronRight, X, LogOut, Crown } from 'lucide-react';
+import { Search, ShoppingCart, User, ChevronLeft, ChevronRight, X, LogOut, Crown } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
 import logoImg from '../../imports/logo_circle.png';
 import type { Product } from '../data/products';
 import { useCart } from './CartContext';
 import { useProducts } from '../hooks/useProducts';
 import { useAuth } from './AuthContext';
-import { getMemberPrice, SHOW_MEMBER_PRICE_TO_GUESTS } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
 
 type HeaderProps = {
   onNavToProducts?: () => void;
   onNavToHome?: () => void;
   onNavToBrands?: () => void;
+  onNavToSeasonOffClearance?: () => void;
   onNavToCategory?: (category: string) => void;
   onSelectProduct?: (product: Product) => void;
   onSearchNavigate?: (query: string) => void;
@@ -22,12 +23,12 @@ type HeaderProps = {
 };
 
 const announcementMessages = [
-  "🇸🇬 Singapore's home for tech gadgets, audio & lifestyle gear",
+  "🇲🇾 Malaysia's home for tech gadgets, audio & lifestyle gear",
   "⚡ Be The First To Get What's Next",
   "🔥 Latest of the Latest",
 ];
 
-export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCategory, onSelectProduct, onSearchNavigate, onNavToLogin, onNavToAccount, onLogout, currentPage, currentNavCategory }: HeaderProps) {
+export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSeasonOffClearance, onNavToCategory, onSelectProduct, onSearchNavigate, onNavToLogin, onNavToAccount, onLogout, currentPage, currentNavCategory }: HeaderProps) {
   const navRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -38,25 +39,25 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
 
   const notificationFeed = [
     {
-      icon: '🔔',
-      label: 'Just Dropped',
-      title: 'Hohem iSteady MT3 Pro',
-      sub: 'SGD 639 · View now →',
-      productHandle: 'hohem-isteady-mt3-pro-and-mt3-pro-kit',
-    },
-    {
-      icon: '🔥',
-      label: 'Deal · 30% Off',
-      title: 'Skullcandy Crusher 540 Active',
-      sub: 'SGD 219.90 · Shop now →',
-      productHandle: 'skullcandy-crusher-540-active-wireless-sensory-bass-headphone',
-    },
-    {
       icon: '👑',
       label: 'FOST Rewards',
       title: 'Log in as a FOST member',
       sub: 'Unlock exclusive FOST prices →',
       isFost: true,
+    },
+    {
+      icon: '🔥',
+      label: 'Deal · 31% Off',
+      title: 'Sennheiser ACCENTUM Plus Wireless',
+      sub: 'RM 899 · Shop now →',
+      productHandle: 'accentum-plus-wireless',
+    },
+    {
+      icon: '🔥',
+      label: 'Deal · 19% Off',
+      title: 'Theragun PRO Plus Percussive Massage Device',
+      sub: 'RM 2899 · Shop now →',
+      productHandle: 'theragun-pro-plus-6th-generation',
     },
   ];
 
@@ -73,7 +74,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
 
   const { totalItems, openCart } = useCart();
   const { products } = useProducts();
-  const { user, logout } = useAuth();
+  const { user, logout, fostPriceEligible } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
@@ -129,7 +130,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
   };
 
   const navLinks = [
-    'Mobile Creator', 'Mobile Audio', 'Gaming', 'Smart Life', 'Wellness', 'Travel & Carry', 'Desk Setup',
+    'Mobile Creator', 'Mobile Audio', 'Gaming', 'Smart Life', 'Health and Beauty', 'Travel & Carry', 'Desk Setup',
   ];
 
   function handleSelectProduct(product: Product) {
@@ -151,27 +152,27 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
       <header className="w-full">
         {/* Logo + Icons Row */}
         <div className="bg-white text-black border-b border-neutral-100">
-          <div className="max-w-7xl mx-auto px-4 flex items-center justify-between h-24 md:h-28">
+          <div className="max-w-7xl mx-auto px-3 md:px-4 flex items-center justify-between gap-2 h-24 md:h-28">
 
             {/* Logo + Tagline */}
             <button
-              className="flex items-center gap-3 h-full py-3"
+              className="flex min-w-0 items-center gap-2 md:gap-3 h-full py-3"
               onClick={onNavToHome}
             >
               <img
                 src={logoImg}
                 alt="OSTSOME"
-                className="h-full w-auto object-contain object-left"
+                className="h-auto w-14 sm:w-16 md:w-auto md:h-full shrink-0 object-contain object-left"
               />
               {/* Mobile tagline — visible only on small screens */}
-              <div className="flex md:hidden flex-col justify-center gap-0">
+              <div className="flex min-w-0 md:hidden flex-col justify-center gap-0">
                 <span className="text-[11px] font-bold text-black tracking-tight leading-none">
                   The Tech You Choose.
                 </span>
                 <span className="text-[11px] font-bold text-[#F16C10] tracking-tight leading-none mt-0.5">
                   The Support You Deserve.
                 </span>
-                <span className="text-[9px] text-neutral-400 uppercase tracking-widest mt-1">
+                <span className="text-[8px] sm:text-[9px] text-neutral-400 uppercase tracking-wide mt-1">
                   Powered by Streamcast Asia
                 </span>
               </div>
@@ -193,7 +194,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
             </button>
 
 
-            <div className="flex items-center gap-4">
+            <div className="flex shrink-0 items-center gap-2 md:gap-4">
               {/* Notification Feed — sits just left of icons */}
               <div className="hidden lg:block relative w-[260px] h-[68px] shrink-0">
                 {notificationFeed.map((n, i) => (
@@ -322,9 +323,6 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
                 )}
               </div>
 
-              <button className="md:hidden hover:text-[#F16C10] transition-colors">
-                <Menu size={24} />
-              </button>
             </div>
           </div>
         </div>
@@ -389,6 +387,12 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
                 className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${currentPage === 'home' ? 'text-[#F16C10] font-semibold' : ''}`}
               >
                 New & Trending
+              </button>
+              <button
+                onClick={onNavToSeasonOffClearance}
+                className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${currentPage === 'season-off-clearance' ? 'text-[#F16C10] font-semibold' : ''}`}
+              >
+                Season Off Clearance
               </button>
               <button
                 onClick={onNavToProducts}
@@ -482,13 +486,13 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToCat
                       <p className="text-xs font-semibold text-[#F16C10] uppercase tracking-wider mb-0.5">{product.vendor}</p>
                       <p className="text-sm font-medium text-black truncate">{product.title}</p>
                     </div>
-                    {Boolean(user) || SHOW_MEMBER_PRICE_TO_GUESTS ? (
+                    {fostPriceEligible && !isFostExcluded(product.handle) ? (
                       <div className="flex flex-col items-end shrink-0">
-                        <span className="text-sm font-bold text-[#F16C10]">SGD {getMemberPrice(product.handle, product.price).toFixed(2)}</span>
-                        <span className="text-[10px] text-neutral-400 line-through">SGD {product.price.toFixed(2)}</span>
+                        <span className="text-sm font-bold text-[#F16C10]">RM {getFostPrice(product.price).toFixed(2)}</span>
+                        <span className="text-[10px] text-neutral-400 line-through">RM {product.price.toFixed(2)}</span>
                       </div>
                     ) : (
-                      <span className="text-sm font-bold text-black shrink-0">SGD {product.price.toFixed(2)}</span>
+                      <span className="text-sm font-bold text-black shrink-0">RM {product.price.toFixed(2)}</span>
                     )}
                   </button>
                 ))}

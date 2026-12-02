@@ -1,7 +1,11 @@
+// ⚠️ UNUSED: old Singapore mock checkout copied from the SG site (SGD prices,
+// SG shipping). Nothing on the MY site navigates here — real checkout is
+// Shopify hosted checkout (see goToShopifyCheckout in CartContext.tsx).
+// Do not link to this page; delete it in a future cleanup.
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Check, ShoppingBag, CreditCard, MapPin, Package, X, Lock, Tag } from 'lucide-react';
 import { useCart } from './CartContext';
-import { getMemberPrice } from '../data/pricing';
+import { getFostPrice } from '../data/pricing';
 import { useFlashSaleActive, getFlashPriceForItem } from '../data/flashSale';
 
 type CheckoutProps = {
@@ -72,7 +76,7 @@ function StepIndicator({ current }: { current: Step }) {
 }
 
 function OrderSummary({ compact = false }: { compact?: boolean }) {
-  const { items, subtotal, isFostMember, memberPricing, fostSubtotal, fostSavings } = useCart();
+  const { items, subtotal, isFostMember, fostPriceEligible, fostSubtotal, fostSavings } = useCart();
   const flashSaleActive = useFlashSaleActive();
   const hasFlashItems = isFostMember && flashSaleActive && items.some(
     i => getFlashPriceForItem(i.product.handle, i.selectedOption1) !== undefined
@@ -124,9 +128,9 @@ function OrderSummary({ compact = false }: { compact?: boolean }) {
                     <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">SGD {(flashPrice! * item.qty).toFixed(2)}</span>
                     <span className="text-[10px] text-neutral-400 line-through">SGD {(item.variantPrice * item.qty).toFixed(2)}</span>
                   </div>
-                ) : memberPricing ? (
+                ) : fostPriceEligible ? (
                   <div className="flex flex-col items-end shrink-0">
-                    <span className="text-xs font-bold text-[#F16C10]">SGD {(getMemberPrice(item.product.handle, item.variantPrice) * item.qty).toFixed(2)}</span>
+                    <span className="text-xs font-bold text-[#F16C10]">SGD {(getFostPrice(item.variantPrice) * item.qty).toFixed(2)}</span>
                     <span className="text-[10px] text-neutral-400 line-through">SGD {(item.variantPrice * item.qty).toFixed(2)}</span>
                   </div>
                 ) : (
@@ -140,11 +144,11 @@ function OrderSummary({ compact = false }: { compact?: boolean }) {
           <div className="border-t border-neutral-200 pt-3 flex flex-col gap-2">
             <div className="flex justify-between text-sm text-neutral-500">
               <span>Subtotal</span>
-              <span className={`font-medium ${memberPricing ? 'text-neutral-400 line-through' : 'text-black'}`}>SGD {subtotal.toFixed(2)}</span>
+              <span className={`font-medium ${fostSavings > 0 ? 'text-neutral-400 line-through' : 'text-black'}`}>SGD {subtotal.toFixed(2)}</span>
             </div>
-            {memberPricing && (
+            {fostSavings > 0 && (
               <div className="flex justify-between text-sm text-[#F16C10] font-semibold">
-                <span>{hasFlashItems ? 'Flash Deal savings' : 'FOST member savings'}</span><span>– SGD {fostSavings.toFixed(2)}</span>
+                <span>{hasFlashItems ? 'Flash Deal savings' : 'FOST member savings (5%)'}</span><span>– SGD {fostSavings.toFixed(2)}</span>
               </div>
             )}
             <div className="flex justify-between text-sm text-neutral-500">
@@ -164,7 +168,7 @@ function OrderSummary({ compact = false }: { compact?: boolean }) {
 }
 
 function ReviewStep({ onNext }: { onNext: () => void }) {
-  const { items, removeItem, updateQty, subtotal, isFostMember, memberPricing, fostSubtotal, fostSavings, clearCart } = useCart();
+  const { items, removeItem, updateQty, subtotal, isFostMember, fostPriceEligible, fostSubtotal, fostSavings, clearCart } = useCart();
   const flashSaleActive = useFlashSaleActive();
   const hasFlashItems = isFostMember && flashSaleActive && items.some(
     i => getFlashPriceForItem(i.product.handle, i.selectedOption1) !== undefined
@@ -223,9 +227,9 @@ function ReviewStep({ onNext }: { onNext: () => void }) {
                         <span className="text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">SGD {(flashPrice! * item.qty).toFixed(2)}</span>
                         <span className="text-[10px] text-neutral-400 line-through">SGD {(item.variantPrice * item.qty).toFixed(2)}</span>
                       </div>
-                    ) : memberPricing ? (
+                    ) : fostPriceEligible ? (
                       <div className="flex flex-col items-end">
-                        <span className="text-sm font-bold text-[#F16C10]">SGD {(getMemberPrice(item.product.handle, item.variantPrice) * item.qty).toFixed(2)}</span>
+                        <span className="text-sm font-bold text-[#F16C10]">SGD {(getFostPrice(item.variantPrice) * item.qty).toFixed(2)}</span>
                         <span className="text-[10px] text-neutral-400 line-through">SGD {(item.variantPrice * item.qty).toFixed(2)}</span>
                       </div>
                     ) : (
@@ -267,11 +271,11 @@ function ReviewStep({ onNext }: { onNext: () => void }) {
           <div className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between text-neutral-500">
               <span>Subtotal</span>
-              <span className={`font-medium ${memberPricing ? 'text-neutral-400 line-through' : 'text-black'}`}>SGD {subtotal.toFixed(2)}</span>
+              <span className={`font-medium ${fostSavings > 0 ? 'text-neutral-400 line-through' : 'text-black'}`}>SGD {subtotal.toFixed(2)}</span>
             </div>
-            {memberPricing && (
+            {fostSavings > 0 && (
               <div className="flex justify-between text-[#F16C10] font-semibold">
-                <span>{hasFlashItems ? 'Flash Deal savings' : 'FOST member savings'}</span><span>– SGD {fostSavings.toFixed(2)}</span>
+                <span>{hasFlashItems ? 'Flash Deal savings' : 'FOST member savings (5%)'}</span><span>– SGD {fostSavings.toFixed(2)}</span>
               </div>
             )}
             <div className="flex justify-between text-neutral-500">

@@ -1,22 +1,28 @@
 import { X, ShoppingBag, Minus, Plus, Trash2, ArrowRight, Loader2 } from 'lucide-react';
 import { useCart } from './CartContext';
-import { getMemberPrice } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
 import { useFlashSaleActive, getFlashPriceForItem } from '../data/flashSale';
 
 export function CartDrawer() {
   const {
     items, removeItem, updateQty, subtotal, totalItems, isOpen, closeCart,
-    goToShopifyCheckout, checkoutLoading, isFostMember, memberPricing, fostSubtotal, fostSavings,
+    goToShopifyCheckout, checkoutLoading, isFostMember, fostPriceEligible, fostSubtotal, fostSavings,
+    pointsApplied, pointsLoading, pointsError, applyPoints, removePoints,
   } = useCart();
+  const hasPointsItems = items.some(i => i.product.tags?.includes('points-eligible'));
   const flashSaleActive = useFlashSaleActive();
 
-  const shippingThreshold = 150;
+  // Malaysia shipping (same for members and non-members — see Shipping policy):
+  //   Peninsular Malaysia: RM6 below RM400, FREE at RM400+
+  //   East Malaysia:       RM20 below RM400, RM15 at RM400+
+  // The exact fee depends on the address, so Shopify calculates it at checkout.
+  const shippingThreshold = 400;
   const freeShipping = fostSubtotal >= shippingThreshold;
   const shippingGap = shippingThreshold - fostSubtotal;
 
   async function handleCheckout() {
     closeCart();
-    await goToShopifyCheckout();
+    await goToShopifyCheckout(); // guests get the sign-up modal instead
   }
 
   return (
@@ -54,17 +60,17 @@ export function CartDrawer() {
           <div className="px-6 py-3 bg-neutral-50 border-b border-neutral-100">
             {freeShipping ? (
               <p className="text-xs text-green-600 font-semibold text-center">
-                🎉 You've unlocked free shipping!
+                🎉 Free shipping unlocked (Peninsular Malaysia)
               </p>
             ) : (
               <div>
                 <p className="text-xs text-neutral-500 mb-2 text-center">
-                  Add <span className="font-bold text-black">SGD {shippingGap.toFixed(2)}</span> more for free shipping
+                  Add <span className="font-bold text-black">RM {shippingGap.toFixed(2)}</span> more for free shipping (Peninsular Malaysia)
                 </p>
                 <div className="w-full bg-neutral-200 rounded-full h-1.5">
                   <div
                     className="bg-[#F16C10] h-1.5 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min((subtotal / shippingThreshold) * 100, 100)}%` }}
+                    style={{ width: `${Math.min((fostSubtotal / shippingThreshold) * 100, 100)}%` }}
                   />
                 </div>
               </div>
@@ -139,26 +145,26 @@ export function CartDrawer() {
                             return (
                               <div className="flex flex-col items-end">
                                 <span className="text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">
-                                  SGD {(flashSalePrice * item.qty).toFixed(2)}
+                                  RM {(flashSalePrice * item.qty).toFixed(2)}
                                 </span>
                                 <span className="text-[10px] text-neutral-400 line-through">
-                                  SGD {(item.variantPrice * item.qty).toFixed(2)}
+                                  RM {(item.variantPrice * item.qty).toFixed(2)}
                                 </span>
                               </div>
                             );
                           }
-                          return memberPricing ? (
+                          return fostPriceEligible && !isFostExcluded(item.product.handle) ? (
                             <div className="flex flex-col items-end">
                               <span className="text-sm font-bold text-[#F16C10]">
-                                SGD {(getMemberPrice(item.product.handle, item.variantPrice) * item.qty).toFixed(2)}
+                                RM {(getFostPrice(item.variantPrice) * item.qty).toFixed(2)}
                               </span>
                               <span className="text-[10px] text-neutral-400 line-through">
-                                SGD {(item.variantPrice * item.qty).toFixed(2)}
+                                RM {(item.variantPrice * item.qty).toFixed(2)}
                               </span>
                             </div>
                           ) : (
                             <span className="text-sm font-bold text-black">
-                              SGD {(item.variantPrice * item.qty).toFixed(2)}
+                              RM {(item.variantPrice * item.qty).toFixed(2)}
                             </span>
                           );
                         })()}
@@ -179,24 +185,43 @@ export function CartDrawer() {
           <div className="px-6 py-5 border-t border-neutral-100 bg-white">
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm text-neutral-500">Subtotal</span>
-              <span className={`text-base font-bold ${memberPricing ? 'text-neutral-400 line-through' : 'text-black'}`}>
-                SGD {subtotal.toFixed(2)}
+              <span className={`text-base font-bold ${fostSavings > 0 ? 'text-neutral-400 line-through' : 'text-black'}`}>
+                RM {subtotal.toFixed(2)}
               </span>
             </div>
-            {memberPricing && (
+            {fostSavings > 0 && (
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm text-[#F16C10] font-semibold">FOST member savings</span>
-                <span className="text-sm font-bold text-[#F16C10]">– SGD {fostSavings.toFixed(2)}</span>
+                <span className="text-sm text-[#F16C10] font-semibold">FOST first-order savings (5%)</span>
+                <span className="text-sm font-bold text-[#F16C10]">– RM {fostSavings.toFixed(2)}</span>
               </div>
             )}
-            {memberPricing && (
+            {fostSavings > 0 && (
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-black font-semibold">FOST total</span>
-                <span className="text-base font-bold text-black">SGD {fostSubtotal.toFixed(2)}</span>
+                <span className="text-base font-bold text-black">RM {fostSubtotal.toFixed(2)}</span>
+              </div>
+            )}
+            {isFostMember && hasPointsItems && (
+              <div className="my-3">
+                {pointsApplied ? (
+                  <div className="flex items-center justify-between bg-[#F16C10]/10 rounded-xl px-3 py-2">
+                    <span className="text-sm text-[#F16C10] font-semibold">{pointsApplied.pointsUsed} pts applied: – RM {pointsApplied.amount.toFixed(2)}</span>
+                    <button onClick={removePoints} className="text-xs text-neutral-500 hover:text-black underline">Remove</button>
+                  </div>
+                ) : (
+                  <button onClick={applyPoints} disabled={pointsLoading}
+                    className="w-full border border-[#F16C10] text-[#F16C10] hover:bg-[#F16C10]/5 disabled:opacity-60 font-semibold py-2.5 rounded-xl text-sm transition">
+                    {pointsLoading ? 'Applying…' : 'Use my points (selected products)'}
+                  </button>
+                )}
+                {pointsError && <p className="text-xs text-red-500 mt-1.5">{pointsError}</p>}
+                <p className="text-[11px] text-neutral-400 mt-1.5">Orders paid with points don't earn new points.</p>
               </div>
             )}
             <p className="text-xs text-neutral-400 mb-4">
-              {freeShipping ? 'Free shipping applied' : `+ SGD ${(8.90).toFixed(2)} estimated shipping`}
+              {freeShipping
+                ? 'Free shipping to Peninsular Malaysia · East Malaysia RM15 · calculated at checkout'
+                : 'Shipping: RM6 Peninsular Malaysia · RM20 East Malaysia · calculated at checkout'}
             </p>
             <button
               onClick={handleCheckout}
@@ -213,7 +238,7 @@ export function CartDrawer() {
             </button>
             {!isFostMember && (
               <p className="text-[11px] text-neutral-400 text-center mt-2">
-                Join FOST (free) to check out at the member price.
+                Join FOST (free) to check out and get 5% off your first order.
               </p>
             )}
             <button

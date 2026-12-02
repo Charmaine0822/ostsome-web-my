@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { useState as useStateAlt, useEffect } from 'react';
-import { getCustomer, updateCustomerProfile, saveCustomerAddress, changeCustomerPassword } from '../data/shopify';
+import { getCustomer, updateCustomerProfile, saveCustomerAddress } from '../data/shopify';
 import {
   ChevronLeft, Package, User, Heart, Crown, Tag, Zap, Users, Gift,
   CalendarHeart, ChevronRight, Edit2, Save, X, MapPin, Phone, Mail,
-  Lock, Check, Truck, RotateCcw, Star, ShoppingBag
+  Lock, Check, Truck, RotateCcw, Star, ShoppingBag, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import type { Product } from '../data/products';
-import { getMemberPrice } from '../data/pricing';
+import { getFostPrice, isFostExcluded } from '../data/pricing';
+import { MyWarranty } from './MyWarranty';
 
-export type Tab = 'orders' | 'profile' | 'saved' | 'perks';
+export type Tab = 'orders' | 'profile' | 'saved' | 'perks' | 'warranty';
 
 type AccountPageProps = {
   onBack: () => void;
@@ -39,7 +40,7 @@ const MOCK_SAVED = [
     vendor: 'Kospet',
     type: 'Smart Watch',
     category: 'Smart Wearables',
-    navCategory: 'Wellness',
+    navCategory: 'Health and Beauty',
     price: 298.00,
     comparePrice: 298.00,
     images: ['https://cdn.shopify.com/s/files/1/0348/4948/9034/files/TankM4.jpg?v=1780900598'],
@@ -211,7 +212,7 @@ function MyOrders() {
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <p className="text-sm font-bold text-black">SGD {order.total.toFixed(2)}</p>
+                <p className="text-sm font-bold text-black">RM {order.total.toFixed(2)}</p>
                 <ChevronRight size={16} className={`text-neutral-300 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
               </div>
             </button>
@@ -235,7 +236,7 @@ function MyOrders() {
                         <p className="text-sm font-semibold text-black line-clamp-1">{item.title}</p>
                         <p className="text-xs text-neutral-400">Qty: {item.qty}</p>
                       </div>
-                      <p className="text-sm font-bold text-black shrink-0">SGD {item.price.toFixed(2)}</p>
+                      <p className="text-sm font-bold text-black shrink-0">RM {item.price.toFixed(2)}</p>
                     </div>
                   ))}
                 </div>
@@ -264,6 +265,12 @@ function MyOrders() {
 }
 
 // ─── MY PROFILE ───────────────────────────────────────────────────────────────
+// Malaysian states/territories, spelled the way Shopify expects for addresses.
+const MY_STATES = [
+  'Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan',
+  'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu',
+];
+
 function MyProfile() {
   const { user, login, shopifyToken } = useAuth();
   const [editing, setEditing] = useState(false);
@@ -278,14 +285,14 @@ function MyProfile() {
     phone: '',
     dob: '',
     address: '',
+    city: '',
+    state: '',
     postal: '',
   });
   const [saved, setSaved] = useState(false);
   const [changingPw, setChangingPw] = useState(false);
   const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
   const [pwError, setPwError] = useState('');
-  const [pwSaving, setPwSaving] = useState(false);
-  const [pwSuccess, setPwSuccess] = useState(false);
 
   // Load the customer's real saved data from Shopify (name, phone, address)
   // instead of showing placeholder mock values.
@@ -303,6 +310,8 @@ function MyProfile() {
           email: customer.email ?? f.email,
           phone: customer.phone ?? '',
           address: addr ? [addr.address1, addr.address2].filter(Boolean).join(', ') : '',
+          city: addr?.city ?? '',
+          state: addr?.province ?? '',
           postal: addr?.zip ?? '',
         }));
       })
@@ -335,12 +344,13 @@ function MyProfile() {
       }
 
       // Only touch the address if there's something to save
-      if (form.address.trim() || form.postal.trim()) {
+      if (form.address.trim() || form.city.trim() || form.postal.trim()) {
         const addressResult = await saveCustomerAddress(shopifyToken, addressId, {
           address1: form.address,
-          city: 'Singapore',
+          city: form.city,
+          province: form.state || undefined,
           zip: form.postal,
-          country: 'Singapore',
+          country: 'Malaysia',
         });
         if (!addressResult.success) {
           setSaveError(addressResult.errors[0] ?? 'Could not save address');
@@ -359,27 +369,13 @@ function MyProfile() {
     setSaving(false);
   }
 
-  async function handlePwSave() {
-    setPwError('');
-    setPwSuccess(false);
-    if (!shopifyToken || !user?.email) { setPwError('Please log in again before changing your password.'); return; }
+  function handlePwSave() {
     if (!pwForm.current) { setPwError('Enter your current password'); return; }
     if (pwForm.next.length < 8) { setPwError('New password must be at least 8 characters'); return; }
     if (pwForm.next !== pwForm.confirm) { setPwError('Passwords do not match'); return; }
-    if (pwForm.current === pwForm.next) { setPwError('Choose a different new password'); return; }
-    setPwSaving(true);
-    try {
-      const result = await changeCustomerPassword(shopifyToken, user.email, pwForm.current, pwForm.next);
-      if (!result.success) { setPwError(result.error ?? 'Could not update password.'); return; }
-      login({ ...user, shopifyToken: result.token });
-      setChangingPw(false);
-      setPwForm({ current: '', next: '', confirm: '' });
-      setPwSuccess(true);
-    } catch {
-      setPwError('Could not connect to Shopify. Please try again.');
-    } finally {
-      setPwSaving(false);
-    }
+    setPwError('');
+    setChangingPw(false);
+    setPwForm({ current: '', next: '', confirm: '' });
   }
 
   const Field = ({ label, value, editKey, type = 'text' }: { label: string; value: string; editKey: keyof typeof form; type?: string }) => (
@@ -479,6 +475,22 @@ function MyProfile() {
           <div className="sm:col-span-2">
             <Field label="Address" value={form.address} editKey="address" />
           </div>
+          <Field label="City" value={form.city} editKey="city" />
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">State</label>
+            {editing ? (
+              <select
+                value={form.state}
+                onChange={e => setForm(f => ({ ...f, state: e.target.value }))}
+                className="border border-neutral-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#F16C10] transition text-black bg-white"
+              >
+                <option value="">Select state</option>
+                {MY_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            ) : (
+              <p className="text-sm text-black font-medium">{form.state || '—'}</p>
+            )}
+          </div>
           <Field label="Postal Code" value={form.postal} editKey="postal" />
         </div>
       </div>
@@ -497,7 +509,6 @@ function MyProfile() {
             <Edit2 size={12} /> Change
           </button>
         </div>
-        {pwSuccess && <p className="px-5 pt-3 text-xs text-green-600">Your password has been updated successfully.</p>}
         {changingPw ? (
           <div className="px-5 py-4 flex flex-col gap-3">
             {(['current', 'next', 'confirm'] as const).map(k => (
@@ -516,7 +527,7 @@ function MyProfile() {
             {pwError && <p className="text-xs text-red-500">{pwError}</p>}
             <div className="flex gap-2 mt-1">
               <button onClick={() => { setChangingPw(false); setPwError(''); }} className="flex-1 text-sm text-neutral-400 border border-neutral-200 py-2.5 rounded-xl hover:bg-neutral-50 transition">Cancel</button>
-              <button onClick={handlePwSave} disabled={pwSaving} className="flex-1 disabled:opacity-60 text-sm text-white bg-[#F16C10] hover:bg-[#d65f0e] py-2.5 rounded-xl font-bold transition">{pwSaving ? 'Updating…' : 'Update Password'}</button>
+              <button onClick={handlePwSave} className="flex-1 text-sm text-white bg-[#F16C10] hover:bg-[#d65f0e] py-2.5 rounded-xl font-bold transition">Update Password</button>
             </div>
           </div>
         ) : (
@@ -531,6 +542,7 @@ function MyProfile() {
 
 // ─── SAVED ITEMS ──────────────────────────────────────────────────────────────
 function SavedItems({ onSelectProduct }: { onSelectProduct: (p: Product) => void }) {
+  const { fostPriceEligible } = useAuth();
   const [saved, setSaved] = useState(MOCK_SAVED);
 
   if (saved.length === 0) {
@@ -569,10 +581,14 @@ function SavedItems({ onSelectProduct }: { onSelectProduct: (p: Product) => void
           <div className="p-3 flex flex-col flex-1" onClick={() => onSelectProduct(product as Product)}>
             <p className="text-[9px] font-bold text-[#F16C10] uppercase tracking-widest mb-0.5">{product.vendor}</p>
             <p className="text-xs font-semibold text-black line-clamp-2 flex-1 leading-snug mb-2">{product.title}</p>
-            <div className="flex items-center gap-1.5">
-              <p className="text-sm font-bold text-[#F16C10]">SGD {getMemberPrice(product.handle, product.price).toFixed(2)}</p>
-              <p className="text-[10px] text-neutral-400 line-through">SGD {product.price.toFixed(2)}</p>
-            </div>
+            {!fostPriceEligible || isFostExcluded(product.handle) ? (
+              <p className="text-sm font-bold text-black">RM {product.price.toFixed(2)}</p>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <p className="text-sm font-bold text-[#F16C10]">RM {getFostPrice(product.price).toFixed(2)}</p>
+                <p className="text-[10px] text-neutral-400 line-through">RM {product.price.toFixed(2)}</p>
+              </div>
+            )}
           </div>
         </div>
       ))}
@@ -581,8 +597,36 @@ function SavedItems({ onSelectProduct }: { onSelectProduct: (p: Product) => void
 }
 
 // ─── MEMBER PERKS ─────────────────────────────────────────────────────────────
+function MemberRewards() {
+  return (
+    <a href="/rewards" className="flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 hover:border-black transition-colors p-5">
+      <div>
+        <p className="text-sm font-semibold text-black">Your points, referral code and vouchers</p>
+        <p className="text-xs text-neutral-500 mt-0.5">See your balance, invite a friend, and use your vouchers.</p>
+      </div>
+      <span className="text-sm font-semibold text-black shrink-0">Open rewards</span>
+    </a>
+  );
+}
+
 function MemberPerks() {
   const perks = [
+    {
+      icon: ShieldCheck,
+      title: '+3 Months Extended Warranty',
+      desc: 'Extra 3 months on all brands: 1 year + 3 months (Satechi: 2 years + 3 months), counted from your order date. Scan the QR card in your parcel and submit the extended warranty form.',
+      status: 'Active',
+      color: 'bg-teal-50 border-teal-100',
+      iconColor: 'text-teal-500',
+    },
+    {
+      icon: Gift,
+      title: 'Points, Birthday Voucher & Referral',
+      desc: 'RM1 = 1 pt; 10 pts = RM1 off selected exclusive products. RM50 birthday voucher (birthday month only). Refer a friend: you both get RM30.',
+      status: 'Active',
+      color: 'bg-yellow-50 border-yellow-100',
+      iconColor: 'text-yellow-600',
+    },
     {
       icon: Tag,
       title: 'Member-only Pricing',
@@ -633,6 +677,7 @@ function MemberPerks() {
 
   return (
     <div className="flex flex-col gap-4">
+      <MemberRewards />
       {/* Member card */}
       <div className="bg-gradient-to-br from-[#F16C10] to-[#d65f0e] text-white rounded-2xl p-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-white/5 -translate-y-8 translate-x-8" />
@@ -679,6 +724,7 @@ export function AccountPage({ onBack, onSelectProduct, initialTab = 'orders' }: 
     { key: 'orders',  label: 'My Orders',     icon: Package },
     { key: 'profile', label: 'My Profile',    icon: User },
     { key: 'perks',   label: 'Member Perks',  icon: Crown },
+    { key: 'warranty', label: 'My Extended Warranty',  icon: ShieldCheck },
   ];
 
   return (
@@ -732,6 +778,7 @@ export function AccountPage({ onBack, onSelectProduct, initialTab = 'orders' }: 
         {tab === 'orders'  && <MyOrders />}
         {tab === 'profile' && <MyProfile />}
         {tab === 'perks'   && <MemberPerks />}
+        {tab === 'warranty' && <MyWarranty />}
       </div>
     </div>
   );
