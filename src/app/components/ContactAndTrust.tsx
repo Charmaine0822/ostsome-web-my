@@ -30,6 +30,7 @@ const footerLinkColumns = [
   {
     heading: 'More Info',
     links: [
+      { label: 'Register / Claim Warranty', href: '/warranty' },
       { label: 'Warranty Policy', modal: 'warranty' },
       { label: 'Return & Exchange Policy', modal: 'returns' },
       { label: 'Business Partnerships', href: 'https://wa.me/60108870937?text=Hi%2C%20I%27m%20interested%20in%20exploring%20a%20business%20partnership%20with%20Ostsome%20Malaysia.' },

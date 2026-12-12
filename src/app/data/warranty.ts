@@ -61,7 +61,7 @@ export const REG_STATUS_STYLE: Record<string, string> = {
 };
 
 export const REGISTER_WITHIN_DAYS = 30;
-export const PLATFORMS = ['Shopee', 'Lazada', 'OSTSOME Website', 'Decathlon', 'Other authorised channel'];
+export const PLATFORMS = ['Shopee', 'Lazada', 'TikTok', 'Decathlon', 'OSTSOME Website'];
 export const BRANDS = ['Sennheiser', 'Satechi', 'Skullcandy', 'Therabody', 'Cleer', 'Looki', 'Arzopa', 'SwitchBot', 'Other'];
 
 // Shopee order IDs start with the order date: 261210H0QF797Q → 2026-12-10. Returns 'yyyy-mm-dd' or ''.

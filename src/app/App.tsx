@@ -16,6 +16,7 @@ import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { FostMembership } from './components/FostMembership';
 import { FostMembershipPage } from './components/FostMembershipPage';
 import { WarrantyPage } from './components/WarrantyPage';
+import { WarrantyPill } from './components/WarrantyPill';
 import { SeasonOffClearancePage } from './components/SeasonOffClearancePage';
 import { WelcomePopup } from './components/WelcomePopup';
 import { PointsProductsPage } from './components/PointsProductsPage';
@@ -362,6 +363,7 @@ function AppInner() {
       )}
 
       <WelcomePopup onSeeRewards={() => goTo({ page: 'rewards' })} />
+      {showHeader && page !== 'warranty' && <WarrantyPill stacked={page !== 'rewards'} onClick={() => goTo({ page: 'warranty' })} />}
       {showHeader && page !== 'rewards' && page !== 'warranty' && <RewardsPill onClick={() => goTo({ page: 'rewards' })} />}
       <CartDrawer />
       {showHeader && <FloatingWhatsApp />}

@@ -287,6 +287,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
                               { label: 'My Profile',   emoji: '👤', tab: 'profile' },
                               { label: 'Saved Items',  emoji: '❤️', tab: 'saved'   },
                               { label: 'Member Perks', emoji: '🏷️', tab: 'perks'   },
+                              { label: 'My Warranty',  emoji: '🛡️', tab: 'warranty' },
                             ].map(item => (
                               <button
                                 key={item.label}

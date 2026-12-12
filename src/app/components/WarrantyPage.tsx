@@ -113,7 +113,7 @@ function RegisterForm({ onViewClaims }: { onViewClaims?: () => void }) {
     setError('');
     if (!f.orderId.trim() || !f.model.trim() || !f.phone.trim()) { setError('Please fill in all required fields.'); return; }
     if (!isShopee && !f.orderDate) { setError('Please enter your order date.'); return; }
-    if (!isShopee && !file) { setError('Please upload a screenshot of your invoice / order.'); return; }
+    if (!file) { setError('Please upload a screenshot of your invoice / order.'); return; }
     setBusy(true);
     try {
       const invoice = file ? await compressImage(file) : undefined;
@@ -177,7 +177,7 @@ function RegisterForm({ onViewClaims }: { onViewClaims?: () => void }) {
       </div>
       <label className="text-sm font-semibold">Contact Number *<input className={`${inputCls} mt-1 font-normal`} value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="e.g. 012-3456789" /></label>
       <div>
-        <p className="text-sm font-semibold mb-1">Screenshot of invoice / order {isShopee ? '(optional)' : '*'}</p>
+        <p className="text-sm font-semibold mb-1">Screenshot of invoice / order *</p>
         <label className="flex items-center gap-2 border border-dashed border-neutral-300 rounded-xl px-4 py-3 text-sm text-neutral-500 cursor-pointer hover:border-[#F16C10]">
           <Upload size={16} /> {file ? file.name : 'Choose an image'}
           <input type="file" accept="image/*" className="hidden" onChange={e => setFile(e.target.files?.[0] ?? null)} />
