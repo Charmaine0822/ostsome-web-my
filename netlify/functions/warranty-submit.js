@@ -1,5 +1,7 @@
-// Warranty claims for logged-in FOST members, stored in a Google Sheet (through a Google Apps Script web app,
-// see warranty-apps-script.gs). Actions: submit, list, update, tracking.
+// Warranty for logged-in FOST members, stored in a Google Sheet (through a Google Apps Script web app,
+// see warranty-apps-script.gs).
+//   Registrations (scanned the QR card, +3 months, nothing broken): register, registrations
+//   Claims (item has a problem): submit, list, update, tracking
 // Env vars needed: WARRANTY_SHEET_URL, WARRANTY_SHEET_SECRET.
 const { respond, authCustomer } = require('./lib/shopify');
 
@@ -18,6 +20,28 @@ function readClaim(b) {
   return { f, invoice };
 }
 
+const PLATFORMS = ['Shopee', 'Lazada', 'OSTSOME Website', 'Decathlon', 'Other authorised channel'];
+
+// Registration (QR card): order ID, platform, product, phone, order date (not needed for Shopee: read from the Order ID).
+function readRegistration(b, me) {
+  const f = {
+    orderId: clean(b.orderId, 60).replace(/\s+/g, ''), platform: PLATFORMS.includes(b.platform) ? b.platform : '',
+    product: clean(b.product, 150), phone: clean(b.phone, 30),
+    name: clean(b.name, 100) || `${me.firstName || ''} ${me.lastName || ''}`.trim(),
+    orderDate: /^\d{4}-\d{2}-\d{2}$/.test(b.orderDate || '') ? b.orderDate : '',
+    source: clean(b.source, 40).replace(/[^\w\-() ]/g, '') || 'website',
+  };
+  if (f.orderId.length < 5 || !f.platform || f.product.length < 2 || f.phone.length < 6) return { error: 'Please fill in all required fields.' };
+  if (f.platform !== 'Shopee' && !f.orderDate) return { error: 'Please enter your order date.' };
+  let invoice;
+  if (b.invoice?.data) {
+    if (!/^image\/(jpeg|png)$/.test(b.invoice.mime) || b.invoice.data.length > 4_000_000) return { error: 'Invoice image is invalid or too large.' };
+    invoice = { mime: b.invoice.mime, data: b.invoice.data };
+  }
+  if (f.platform !== 'Shopee' && !invoice) return { error: 'Please upload a screenshot of your invoice / order.' };
+  return { f, invoice };
+}
+
 exports.handler = async event => {
   if (event.httpMethod !== 'POST') return respond(405, { error: 'Method not allowed' });
   try {
@@ -31,7 +55,13 @@ exports.handler = async event => {
     // The email always comes from the verified login, never from the request body,
     // so a member can only ever see or change their own claims.
     let payload;
-    if (b.action === 'list') {
+    if (b.action === 'register') {
+      const r = readRegistration(b, me);
+      if (r.error) return respond(400, { error: r.error });
+      payload = { action: 'register', ...r.f, email: me.email, invoice: r.invoice };
+    } else if (b.action === 'registrations') {
+      payload = { action: 'registrations', email: me.email };
+    } else if (b.action === 'list') {
       payload = { action: 'list', email: me.email };
     } else if (b.action === 'tracking') {
       const claimId = clean(b.claimId, 40), orderId = clean(b.orderId, 60), trackingNumber = clean(b.trackingNumber, 60);
@@ -58,6 +88,7 @@ exports.handler = async event => {
       if (out.locked) return respond(409, { error: 'This request is already being processed and can no longer be edited.' });
       return respond(502, { error: 'Could not save your request. Please try again.' });
     }
-    return respond(200, { success: true, claimId: out.claimId, claims: out.claims });
+    const { ok, ...rest } = out;
+    return respond(200, { success: true, ...rest });
   } catch (e) { console.error('warranty-submit error:', e.message); return respond(500, { error: 'Something went wrong. Please try again.' }); }
 };
