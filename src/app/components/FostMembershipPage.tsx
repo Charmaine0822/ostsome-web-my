@@ -18,7 +18,7 @@ const perks = [
   {
     icon: ShieldCheck,
     title: '+3 Months Extended Warranty',
-    description: 'FOST members get an extra 3 months of extended warranty on all brands: 1 year + 3 months (Satechi: 2 years + 3 months), counted from your order date. Scan the QR card in your parcel, log in, and submit your extended warranty details online.',
+    description: 'FOST members get an extra 3 months of extended warranty on all brands: 1 year + 3 months (Satechi: 2 years + 3 months), counted from your order date. Scan the QR card in your parcel, log in, and register your order within 30 days of your order date.',
   },
   {
     icon: Coins,
@@ -73,7 +73,7 @@ const faqs = [
   },
   {
     q: 'How do I claim the +3 months extended warranty?',
-    a: 'The extra 3 months applies to all brands (1 year + 3 months; Satechi 2 years + 3 months), counted from your order date. Register as a FOST member, scan the QR card included in your order, log in, and fill in the extended warranty form. Our team will follow up with you.',
+    a: 'The extra 3 months applies to all brands (1 year + 3 months; Satechi 2 years + 3 months), counted from your order date. Register as a FOST member, scan the QR card included in your order, log in, and register your order within 30 days of your order date. Shopee orders are confirmed instantly; other orders are confirmed by email after we check your invoice.',
   },
   {
     q: 'Does it cost anything to join?',

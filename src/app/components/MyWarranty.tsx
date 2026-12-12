@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Clock, Edit2, Truck, Upload, X } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import { compressImage, listClaims, sendClaimTracking, updateClaim, WARRANTY_STATUS_STYLE } from '../data/warranty';
-import type { WarrantyClaim } from '../data/warranty';
+import { compressImage, listClaims, listRegistrations, sendClaimTracking, updateClaim, fmtDate, WARRANTY_STATUS_STYLE, REG_STATUS_STYLE } from '../data/warranty';
+import type { WarrantyClaim, WarrantyRegistration } from '../data/warranty';
 
 const inputCls = 'w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#F16C10] transition text-black bg-white';
 const fmt = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -97,35 +97,69 @@ function ClaimCard({ claim, token, onChanged }: { claim: WarrantyClaim; token: s
   );
 }
 
+function RegistrationCard({ reg }: { reg: WarrantyRegistration }) {
+  const ok = reg.status === 'Approved';
+  return (
+    <div className="border border-neutral-200 rounded-2xl p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-bold text-black">{reg.product}</p>
+          <p className="text-xs text-neutral-400 mt-0.5">{reg.platform} order {reg.orderId}{reg.orderDate ? ` · Ordered ${fmtDate(reg.orderDate)}` : ''}</p>
+        </div>
+        <span className={`text-xs font-bold px-3 py-1 rounded-full shrink-0 ${REG_STATUS_STYLE[reg.status] ?? REG_STATUS_STYLE['Needs check']}`}>{reg.status}</span>
+      </div>
+      <p className="text-sm mt-3">
+        {ok && reg.extendedUntil ? <>Warranty valid until <span className="font-bold text-[#F16C10]">{fmtDate(reg.extendedUntil)}</span> <span className="text-neutral-400 text-xs">(incl. +3 months)</span></>
+          : reg.status === 'Rejected' ? <span className="text-neutral-500">Extended warranty not approved. Standard warranty{reg.warrantyUntil ? ` until ${fmtDate(reg.warrantyUntil)}` : ''} still applies.</span>
+          : <span className="text-neutral-500">We are verifying your order. You’ll get an email once it’s confirmed.</span>}
+      </p>
+    </div>
+  );
+}
+
 export function MyWarranty() {
   const { shopifyToken } = useAuth();
   const [claims, setClaims] = useState<WarrantyClaim[] | null>(null);
+  const [regs, setRegs] = useState<WarrantyRegistration[] | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
     if (!shopifyToken) return;
     setError('');
     listClaims(shopifyToken).then(r => setClaims(r.claims)).catch(e => setError(e instanceof Error ? e.message : 'Could not load your requests.'));
+    listRegistrations(shopifyToken).then(r => setRegs(r.registrations)).catch(() => setRegs([]));
   }, [shopifyToken]);
   useEffect(load, [load]);
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-bold text-black">My extended warranty requests</h2>
-        <a href="/warranty" className="text-sm font-semibold text-[#F16C10] hover:underline">New request</a>
-      </div>
-      {error ? (
-        <p className="text-sm text-neutral-500">{error} <button onClick={load} className="underline text-black">Try again</button></p>
-      ) : claims === null ? (
-        <p className="text-sm text-neutral-400">Loading…</p>
-      ) : claims.length === 0 ? (
-        <p className="text-sm text-neutral-500">You haven’t submitted any extended warranty requests yet.</p>
-      ) : (
-        <div className="grid gap-4">
-          {claims.map(c => <ClaimCard key={c.claimId} claim={c} token={shopifyToken!} onChanged={load} />)}
+    <div className="grid gap-10">
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-base font-bold text-black">My registered products (+3 months)</h2>
+          <a href="/warranty" className="text-sm font-semibold text-[#F16C10] hover:underline">Register a product</a>
         </div>
-      )}
+        {regs === null ? <p className="text-sm text-neutral-400">Loading…</p>
+          : regs.length === 0 ? <p className="text-sm text-neutral-500">No registered products yet. Scan the QR card in your parcel, or register within 30 days of your order date.</p>
+          : <div className="grid gap-4">{regs.map(r => <RegistrationCard key={r.regId} reg={r} />)}</div>}
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-base font-bold text-black">My warranty claims</h2>
+          <a href="/warranty/claim" className="text-sm font-semibold text-[#F16C10] hover:underline">New claim</a>
+        </div>
+        {error ? (
+          <p className="text-sm text-neutral-500">{error} <button onClick={load} className="underline text-black">Try again</button></p>
+        ) : claims === null ? (
+          <p className="text-sm text-neutral-400">Loading…</p>
+        ) : claims.length === 0 ? (
+          <p className="text-sm text-neutral-500">No warranty claims. Only submit one if your product has a problem.</p>
+        ) : (
+          <div className="grid gap-4">
+            {claims.map(c => <ClaimCard key={c.claimId} claim={c} token={shopifyToken!} onChanged={load} />)}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,6 @@
-// Client for the warranty Netlify function (submit / list / update / tracking).
+// Client for the warranty Netlify function.
+//   Registration = customer scanned the QR card to get +3 months (nothing broken).
+//   Claim        = customer's item has a problem.
 export type WarrantyClaim = {
   claimId: string; orderId: string; name: string; phone: string; address: string; issue: string;
   status: string; submittedAt: string; updatedAt: string; trackingNumber: string;
@@ -8,6 +10,10 @@ export type WarrantyClaim = {
 // Keep these in sync with the Status dropdown in the Google Sheet (warranty-apps-script.gs).
 export const WARRANTY_STATUS_STYLE: Record<string, string> = {
   'Submitted': 'bg-neutral-100 text-neutral-600',
+  'New': 'bg-neutral-100 text-neutral-600',
+  'Item shipped by customer': 'bg-blue-50 text-blue-600',
+  'Item received': 'bg-blue-50 text-blue-600',
+  'Processing': 'bg-amber-50 text-amber-600',
   'Received': 'bg-blue-50 text-blue-600',
   'In Progress': 'bg-amber-50 text-amber-600',
   'Completed': 'bg-green-50 text-green-600',
@@ -41,3 +47,64 @@ export const updateClaim = (token: string, claimId: string, f: ClaimFields, invo
 
 export const sendClaimTracking = (token: string, claimId: string, orderId: string, trackingNumber: string) =>
   warrantyPost({ customerAccessToken: token, action: 'tracking', claimId, orderId, trackingNumber });
+
+// ── Registrations (QR card → +3 months) ───────────────────────────────────
+export type WarrantyRegistration = {
+  regId: string; orderId: string; platform: string; product: string; status: string;
+  registeredAt: string; orderDate: string; warrantyUntil: string; extendedUntil: string;
+};
+
+export const REG_STATUS_STYLE: Record<string, string> = {
+  'Approved': 'bg-green-50 text-green-600',
+  'Needs check': 'bg-amber-50 text-amber-600',
+  'Rejected': 'bg-red-50 text-red-600',
+};
+
+export const REGISTER_WITHIN_DAYS = 30;
+export const PLATFORMS = ['Shopee', 'Lazada', 'OSTSOME Website', 'Decathlon', 'Other authorised channel'];
+export const BRANDS = ['Sennheiser', 'Satechi', 'Skullcandy', 'Therabody', 'Cleer', 'Looki', 'Arzopa', 'SwitchBot', 'Other'];
+
+// Shopee order IDs start with the order date: 261210H0QF797Q → 2026-12-10. Returns 'yyyy-mm-dd' or ''.
+export function shopeeOrderDate(orderId: string) {
+  const m = /^(\d{2})(\d{2})(\d{2})[0-9A-Z]{6,}$/i.exec(orderId.trim());
+  if (!m) return '';
+  const y = 2000 + Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(y, mo - 1, d);
+  return dt.getMonth() === mo - 1 && dt.getDate() === d ? `${y}-${m[2]}-${m[3]}` : '';
+}
+
+// Where the visitor came from. The QR card link carries ?src=card1212 (one code per print batch).
+// Saved when the site first loads, before the address bar is tidied up, and kept for 7 days so it
+// survives the FOST sign-up / log-in step.
+const SRC_KEY = 'ostsome_warranty_src';
+let startTab: 'register' | 'claim' = 'register';
+export function captureWarrantySource() {
+  try {
+    const u = new URL(window.location.href);
+    if (/^\/warranty\/claim/.test(u.pathname) || u.searchParams.has('claim')) startTab = 'claim';
+    const src = (u.searchParams.get('src') || '').replace(/[^\w\-]/g, '').slice(0, 40);
+    if (src) localStorage.setItem(SRC_KEY, JSON.stringify({ src, at: Date.now() }));
+    // Opened /warranty straight from outside the site (no referrer): almost always a QR scan.
+    else if (u.pathname.startsWith('/warranty') && !document.referrer && !getWarrantySource())
+      localStorage.setItem(SRC_KEY, JSON.stringify({ src: 'direct-link (likely QR)', at: Date.now() }));
+  } catch { /* storage blocked: source is recorded as "website" */ }
+}
+export function getWarrantySource() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SRC_KEY) || 'null');
+    return v && Date.now() - v.at < 7 * 864e5 ? String(v.src) : '';
+  } catch { return ''; }
+}
+export const getStartTab = () => startTab;
+
+export type RegistrationFields = { orderId: string; platform: string; product: string; phone: string; name: string; orderDate: string };
+export const registerWarranty = (token: string, f: RegistrationFields, invoice?: { mime: string; data: string }) =>
+  warrantyPost<{ registration: WarrantyRegistration; alreadyRegistered?: boolean }>({ customerAccessToken: token, action: 'register', ...f, source: getWarrantySource() || 'website', invoice });
+
+export const listRegistrations = (token: string) =>
+  warrantyPost<{ registrations: WarrantyRegistration[] }>({ customerAccessToken: token, action: 'registrations' });
+
+export const fmtDate = (ymd: string) => {
+  const d = new Date(ymd.length === 10 ? ymd + 'T00:00:00' : ymd);
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+};

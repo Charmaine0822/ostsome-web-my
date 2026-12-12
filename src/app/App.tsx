@@ -286,7 +286,7 @@ function AppInner() {
       goTo({ page: 'rewards' }, { replace: true, scroll: false });
     } else if (path === '/points-products') {
       goTo({ page: 'points-products' }, { replace: true, scroll: false });
-    } else if (path === '/warranty') {
+    } else if (path === '/warranty' || path.startsWith('/warranty/')) {
       goTo({ page: 'warranty' }, { replace: true, scroll: false });
     } else if (path === '/study-mode') {
       goTo({ page: 'study-mode' }, { replace: true, scroll: false });
