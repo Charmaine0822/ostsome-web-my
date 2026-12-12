@@ -6,7 +6,7 @@ import { ShieldCheck } from 'lucide-react';
 export function WarrantyPill({ onClick, stacked = true }: { onClick: () => void; stacked?: boolean }) {
   return (
     <button onClick={onClick} aria-label="Open warranty registration and claims"
-      className={`fixed left-4 sm:left-6 z-[900] flex items-center gap-2 bg-white hover:bg-[#FFF8F1] text-[#F16C10] border-2 border-[#F16C10] shadow-xl shadow-black/10 rounded-full pl-4 pr-5 py-3 text-[15px] font-bold transition-colors ${stacked ? 'bottom-[80px] sm:bottom-[88px]' : 'bottom-5 sm:bottom-6'}`}>
+      className={`fixed left-4 sm:left-6 z-[900] w-[140px] h-[52px] flex items-center justify-center gap-2 bg-white hover:bg-[#FFF8F1] text-[#F16C10] border-2 border-[#F16C10] shadow-xl shadow-black/10 rounded-full text-[15px] font-bold transition-colors ${stacked ? 'bottom-[82px] sm:bottom-[86px]' : 'bottom-5 sm:bottom-6'}`}>
       <ShieldCheck size={18} strokeWidth={2.25} />
       Warranty
     </button>

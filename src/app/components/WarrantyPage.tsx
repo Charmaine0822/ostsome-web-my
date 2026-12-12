@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, Crown, LogIn, ChevronLeft, Check, Upload, Clock, Wrench, AlertCircle } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import { warrantyPost as post, compressImage, registerWarranty, shopeeOrderDate, getStartTab, fmtDate, PLATFORMS, BRANDS, REGISTER_WITHIN_DAYS, REG_STATUS_STYLE } from '../data/warranty';
+import { warrantyPost as post, compressImage, registerWarranty, listRegistrations, shopeeOrderDate, getStartTab, fmtDate, PLATFORMS, BRANDS, REGISTER_WITHIN_DAYS, REG_STATUS_STYLE } from '../data/warranty';
 import type { WarrantyRegistration } from '../data/warranty';
+import { MyWarranty } from './MyWarranty';
 
 type WarrantyPageProps = { onBack?: () => void; onJoin?: () => void; onLogin?: () => void; onViewClaims?: () => void };
 
@@ -25,7 +26,7 @@ function WarrantyOfficeInfo() {
   );
 }
 
-function ClaimForm({ onViewClaims }: { onViewClaims?: () => void }) {
+function ClaimForm({ onViewClaims, onSubmitted }: { onViewClaims?: () => void; onSubmitted?: () => void }) {
   const { user, shopifyToken } = useAuth();
   const [f, setF] = useState({ orderId: '', name: user ? `${user.firstName} ${user.lastName}`.trim() : '', phone: '', address: '', issue: '' });
   const [file, setFile] = useState<File | null>(null);
@@ -44,6 +45,7 @@ function ClaimForm({ onViewClaims }: { onViewClaims?: () => void }) {
       const invoice = file ? await compressImage(file) : undefined;
       const r = await post({ customerAccessToken: shopifyToken, action: 'submit', ...f, invoice });
       setClaimId(r.claimId);
+      onSubmitted?.();
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong.'); }
     setBusy(false);
   };
@@ -98,7 +100,7 @@ function ClaimForm({ onViewClaims }: { onViewClaims?: () => void }) {
   );
 }
 
-function RegisterForm({ onViewClaims }: { onViewClaims?: () => void }) {
+function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?: () => void; existing?: WarrantyRegistration | null; onRegistered?: () => void }) {
   const { user, shopifyToken } = useAuth();
   const [f, setF] = useState({ orderId: '', platform: 'Shopee', brand: 'Sennheiser', model: '', phone: '', orderDate: '' });
   const [file, setFile] = useState<File | null>(null);
@@ -122,9 +124,24 @@ function RegisterForm({ onViewClaims }: { onViewClaims?: () => void }) {
         name: user ? `${user.firstName} ${user.lastName}`.trim() : '', orderDate: autoDate || f.orderDate,
       }, invoice);
       setDone({ reg: r.registration, again: !!r.alreadyRegistered });
+      onRegistered?.();
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong.'); }
     setBusy(false);
   };
+
+  // The +3 months can be registered once per FOST member.
+  if (existing && !done) {
+    return (
+      <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-6">
+        <p className="flex items-center gap-2 font-bold text-black mb-2"><ShieldCheck size={18} className="text-[#F16C10]" /> Your +3 months extended warranty is already registered</p>
+        <p className="text-sm text-neutral-600 mb-4">
+          The FOST +3 months extended warranty can be registered once per member. You have registered it for <span className="font-semibold text-black">{existing.product}</span> (order {existing.orderId}).
+          Your other purchases still come with the standard warranty: 1 year, or 2 years for Satechi, counted from the order date.
+        </p>
+        <p className="text-sm text-neutral-600">If any product needs repair, choose “Warranty claim” above.</p>
+      </div>
+    );
+  }
 
   if (done) {
     const { reg, again } = done;
@@ -143,7 +160,7 @@ function RegisterForm({ onViewClaims }: { onViewClaims?: () => void }) {
           <p className="pt-1"><span className={`text-xs font-bold px-3 py-1 rounded-full ${REG_STATUS_STYLE[reg.status] ?? REG_STATUS_STYLE['Needs check']}`}>{reg.status}</span></p>
         </div>
         <p className="text-sm text-neutral-600 mb-4">
-          {ok ? 'Thank you for registering. We have emailed you a confirmation. If your product ever needs repair, come back to this page and choose “Warranty claim”.'
+          {ok ? 'Thank you for registering! A confirmation email is on its way (it may land in another folder). Need a repair later? Just choose “Warranty claim” here.'
               : 'Our team will verify your order and email you once your extended warranty is confirmed.'}
         </p>
         <button onClick={onViewClaims} className="text-sm font-semibold text-[#F16C10] hover:underline">View my warranty</button>
@@ -190,9 +207,20 @@ function RegisterForm({ onViewClaims }: { onViewClaims?: () => void }) {
 }
 
 export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: WarrantyPageProps) {
-  const { user } = useAuth();
+  const { user, shopifyToken } = useAuth();
   const [tab, setTab] = useState<'register' | 'claim'>(getStartTab);
+  const [regs, setRegs] = useState<WarrantyRegistration[] | null>(null);
+  const [listKey, setListKey] = useState(0);
   const tabCls = (on: boolean) => `flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition ${on ? 'bg-white text-black shadow-sm' : 'text-neutral-500 hover:text-black'}`;
+
+  const loadRegs = useCallback(() => {
+    if (!shopifyToken) { setRegs(null); return; }
+    listRegistrations(shopifyToken).then(r => setRegs(r.registrations)).catch(() => setRegs([]));
+  }, [shopifyToken]);
+  useEffect(loadRegs, [loadRegs]);
+  const refresh = () => { loadRegs(); setListKey(k => k + 1); };
+  // A rejected registration does not use up the perk, so the member can register again.
+  const existing = regs?.find(r => r.status !== 'Rejected') ?? null;
 
   return (
     <section className="bg-white min-h-[70vh]">
@@ -228,7 +256,16 @@ export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: Warranty
               <button onClick={onLogin} className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-6 py-3 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2"><LogIn size={16} /> Already a member? Log in</button>
             </div>
           </div>
-        ) : tab === 'register' ? <RegisterForm onViewClaims={onViewClaims} /> : <ClaimForm onViewClaims={onViewClaims} />}
+        ) : (
+          <>
+            {tab === 'register'
+              ? (regs === null ? <p className="text-sm text-neutral-400">Loading…</p> : <RegisterForm onViewClaims={onViewClaims} existing={existing} onRegistered={refresh} />)
+              : <ClaimForm onViewClaims={onViewClaims} onSubmitted={refresh} />}
+            <div className="border-t border-neutral-200 mt-10 pt-8">
+              <MyWarranty key={listKey} />
+            </div>
+          </>
+        )}
       </div>
     </section>
   );
