@@ -20,7 +20,7 @@ function readClaim(b) {
   return { f, invoice };
 }
 
-const PLATFORMS = ['Shopee', 'Lazada', 'OSTSOME Website', 'Decathlon', 'Other authorised channel'];
+const PLATFORMS = ['Shopee', 'Lazada', 'TikTok', 'Decathlon', 'OSTSOME Website'];
 
 // Registration (QR card): order ID, platform, product, phone, order date (not needed for Shopee: read from the Order ID).
 function readRegistration(b, me) {
@@ -38,7 +38,7 @@ function readRegistration(b, me) {
     if (!/^image\/(jpeg|png)$/.test(b.invoice.mime) || b.invoice.data.length > 4_000_000) return { error: 'Invoice image is invalid or too large.' };
     invoice = { mime: b.invoice.mime, data: b.invoice.data };
   }
-  if (f.platform !== 'Shopee' && !invoice) return { error: 'Please upload a screenshot of your invoice / order.' };
+  if (!invoice) return { error: 'Please upload a screenshot of your invoice / order.' };
   return { f, invoice };
 }
 
