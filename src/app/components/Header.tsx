@@ -1,6 +1,6 @@
 import { Search, ShoppingCart, ChevronLeft, ChevronRight, X, LogOut, Crown } from 'lucide-react';
 import { useRef, useState } from 'react';
-import logoImg from '../../imports/logo_circle.png';
+import logoImg from '../../imports/logo_square.png';
 import type { Product } from '../data/products';
 import { useCart } from './CartContext';
 import { useProducts } from '../hooks/useProducts';
@@ -89,10 +89,10 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
     <>
       <header className="w-full bg-white sticky top-0 z-40 border-b border-neutral-200/80">
         {/* Logo + actions row */}
-        <div className="max-w-7xl mx-auto px-4 md:px-8 flex items-center justify-between gap-3 h-16 md:h-[72px]">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 flex items-center justify-between gap-3 h-[76px] md:h-[88px]">
           <button className="flex min-w-0 items-center gap-3" onClick={onNavToHome} aria-label="OSTSOME home">
-            <img src={logoImg} alt="OSTSOME" className="h-10 w-10 md:h-11 md:w-11 shrink-0 object-contain" />
-            <span className="hidden sm:block text-[12px] leading-snug text-neutral-500 text-left max-w-[220px]">
+            <img src={logoImg} alt="OSTSOME" className="h-14 w-14 md:h-16 md:w-16 shrink-0 object-contain rounded-xl" />
+            <span className="hidden sm:block text-[13px] leading-snug text-neutral-500 text-left max-w-[230px]">
               Where Malaysia's tech enthusiasts get it first
             </span>
           </button>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import logoImg from '../../imports/logo_circle.png';
+import logoImg from '../../imports/logo_square.png';
 import { waLink } from '../data/homeContent';
 
 // Site-wide footer (shown on every page except checkout/admin).
@@ -32,7 +32,7 @@ export function SiteFooter({ onNavToWarranty, onNavToFost, onNavToRewards, onNav
     <footer className="bg-[#161616] text-white">
       <div className="max-w-7xl mx-auto px-5 md:px-8 py-12 md:py-14 grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10">
         <div>
-          <img src={logoImg} alt="OSTSOME" className="h-12 w-12 object-contain" />
+          <img src={logoImg} alt="OSTSOME" className="h-16 w-16 object-contain rounded-xl" />
           <p className="mt-4 text-[13px] leading-relaxed text-white/60">
             StreamCast Asia Sdn Bhd · No. 93-1, Block H, Jaya One, 72A Jalan Universiti, Section 13, 46200 Petaling Jaya, Selangor
           </p>
