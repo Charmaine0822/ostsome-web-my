@@ -10,6 +10,7 @@ import {
   WhyShopWithUs, NowOrNever, MeetTheBrands, ForBrands,
 } from './components/home/HomeSections';
 import { SiteFooter } from './components/SiteFooter';
+import { FRIDAY_PICK_HANDLES } from './data/homeContent';
 import { FostMembershipPage } from './components/FostMembershipPage';
 import { WarrantyPage } from './components/WarrantyPage';
 import { WarrantyPill } from './components/WarrantyPill';
@@ -117,14 +118,7 @@ function AppInner() {
   // FridayFlashDeals homepage section. Keep this handle list in sync with
   // FLASH_SALE_PRICES in src/app/data/flashSale.ts — if a handle is added or
   // removed there for a future sale, update it here too.
-  const flashDealHandles = [
-    'pre-order-cleer-arc-iii-music-open-ear-wireless-earbuds',
-    'skullcandy-dime-evo-true-wireless-earbuds',
-    'skullcandy-push-ultra-anc-true-wireless-earbuds',
-    'skullcandy-hesh-evo-wireless-headphones',
-    'skullcandy-crusher-3-0-wireless-headphones',
-  ];
-  const flashDealProducts = flashDealHandles
+  const flashDealProducts = FRIDAY_PICK_HANDLES
     .map(handle => liveProducts.find(p => p.handle === handle))
     .filter((p): p is Product => Boolean(p));
 

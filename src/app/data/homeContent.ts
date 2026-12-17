@@ -62,3 +62,11 @@ export const WHY_OSTSOME = [
 ];
 
 export const ALSO_AT_OSTSOME = ['Turtle Beach', 'SwitchBot', 'Kandao', 'Arzopa', 'Cleer', 'Buttons'];
+
+// ─── FRIDAY PICKS (FOST Hour, every Friday 12–1pm) ─────────────────────────
+// Put up to 3 product handles here (the part after /products/ in the URL).
+// Leave the list empty and the homepage shows "Revealed Friday" teaser cards.
+// Flash prices themselves still come from src/app/data/flashSale.ts.
+export const FRIDAY_PICK_HANDLES: string[] = [
+  // 'skullcandy-dime-evo-true-wireless-earbuds',
+];

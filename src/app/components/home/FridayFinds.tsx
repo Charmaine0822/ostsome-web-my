@@ -1,7 +1,7 @@
 import { Box, Lock } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { useAuth } from '../AuthContext';
-import { Container, PillButton, SectionHeader, PlaceholderTile, usePriceFor, rm } from './shared';
+import { Container, PillButton, SectionHeader, usePriceFor, rm } from './shared';
 import { useFostHour } from './HomeHero';
 
 type Props = {
@@ -31,10 +31,30 @@ export function FridayFinds({ products, onSelectProduct, onLogin, onJoin, onSeeA
           {[0, 1, 2].map(i => {
             const p = picks[i];
             if (!p) {
+              // No pick set yet: show a deliberate "coming soon" teaser instead of an empty box.
               return (
-                <div key={i} className="rounded-2xl border border-neutral-200 overflow-hidden">
-                  <PlaceholderTile className="aspect-[4/3.6]" label={`Friday pick ${i + 1}`} />
-                  <div className="p-4 text-[13px] text-neutral-500">Revealed on Friday</div>
+                <div key={i} className="relative rounded-2xl overflow-hidden flex flex-col bg-gradient-to-br from-[#FBE3D0] via-[#F6EDE3] to-[#EFE6DB] border border-[#F16C10]/15">
+                  <div className="aspect-[4/3.6] relative flex flex-col items-center justify-center">
+                    <span className="absolute top-4 left-5 text-[40px] md:text-[48px] font-bold leading-none tracking-tight text-[#F16C10]/30 select-none">0{i + 1}</span>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="h-12 w-12 rounded-full bg-white shadow-sm flex items-center justify-center">
+                        <Lock size={18} className="text-[#F16C10]" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-4 mt-auto">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">Revealed Friday · 12pm</p>
+                    <p className="mt-1 text-[14px] font-bold leading-snug text-[#161616]">
+                      {fostHour.live ? 'Dropping any moment' : `In ${Number(fostHour.days) > 0 ? `${Number(fostHour.days)}d ` : ''}${Number(fostHour.hours)}h ${Number(fostHour.mins)}m`}
+                    </p>
+                    {user ? (
+                      <p className="mt-2 text-[12px] text-neutral-500">You're in. Check back at noon.</p>
+                    ) : (
+                      <button onClick={onJoin} className="mt-2 text-[12px] font-semibold text-[#F16C10] hover:underline">
+                        Sign up to get first dibs →
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             }
