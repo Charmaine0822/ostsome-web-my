@@ -65,7 +65,7 @@ function ClaimCard({ claim, token, onChanged }: { claim: WarrantyClaim; token: s
               <p className="text-sm font-semibold text-black flex items-center gap-1.5 mb-2"><Truck size={14} /> Shipped out your item?</p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <input className={inputCls} placeholder="Tracking number" value={tracking} onChange={e => setTracking(e.target.value)} />
-                <button onClick={saveTracking} disabled={busy || tracking.trim().length < 3} className="bg-black text-white px-6 py-3 rounded-xl font-bold text-sm disabled:opacity-50 shrink-0">Submit</button>
+                <button onClick={saveTracking} disabled={busy || tracking.trim().length < 3} className="bg-black text-white px-6 py-3 rounded-full font-bold text-sm disabled:opacity-50 shrink-0">Submit</button>
               </div>
             </div>
           )}

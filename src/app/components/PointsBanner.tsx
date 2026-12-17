@@ -46,7 +46,7 @@ export function PointsBanner({ onJoin, onViewPoints }: PointsBannerProps) {
         <div className="text-center lg:text-left shrink-0">
           <button
             onClick={user ? onViewPoints : onJoin}
-            className="bg-black hover:bg-neutral-800 text-white px-6 py-3 rounded-xl font-bold text-sm transition"
+            className="bg-black hover:bg-neutral-800 text-white px-6 py-3 rounded-full font-bold text-sm transition"
           >
             {user ? 'View my points' : 'Join FOST — it’s free'}
           </button>

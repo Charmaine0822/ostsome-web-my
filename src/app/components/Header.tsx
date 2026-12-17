@@ -1,5 +1,5 @@
-import { Search, ShoppingCart, User, ChevronLeft, ChevronRight, X, LogOut, Crown } from 'lucide-react';
-import { useRef, useState, useEffect } from 'react';
+import { Search, ShoppingCart, ChevronLeft, ChevronRight, X, LogOut, Crown } from 'lucide-react';
+import { useRef, useState } from 'react';
 import logoImg from '../../imports/logo_circle.png';
 import type { Product } from '../data/products';
 import { useCart } from './CartContext';
@@ -18,86 +18,19 @@ type HeaderProps = {
   onNavToLogin?: () => void;
   onNavToAccount?: (tab?: string) => void;
   onLogout?: () => void;
+  onJoinFost?: () => void;
   currentPage?: string;
   currentNavCategory?: string | null;
 };
 
-const announcementMessages = [
-  "🇲🇾 Malaysia's home for tech gadgets, audio & lifestyle gear",
-  "⚡ Be The First To Get What's Next",
-  "🔥 Latest of the Latest",
-];
-
-export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSeasonOffClearance, onNavToCategory, onSelectProduct, onSearchNavigate, onNavToLogin, onNavToAccount, onLogout, currentPage, currentNavCategory }: HeaderProps) {
+export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSeasonOffClearance, onNavToCategory, onSelectProduct, onSearchNavigate, onNavToLogin, onNavToAccount, onLogout, onJoinFost, currentPage, currentNavCategory }: HeaderProps) {
   const navRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [announcementIndex, setAnnouncementIndex] = useState(0);
-  const [announcementVisible, setAnnouncementVisible] = useState(true);
-  const [notifIndex, setNotifIndex] = useState(0);
-  const [notifVisible, setNotifVisible] = useState(true);
-
-  const notificationFeed = [
-    {
-      icon: '👑',
-      label: 'FOST Rewards',
-      title: 'Log in as a FOST member',
-      sub: 'Unlock exclusive FOST prices →',
-      isFost: true,
-    },
-    {
-      icon: '🔥',
-      label: 'Deal · 31% Off',
-      title: 'Sennheiser ACCENTUM Plus Wireless',
-      sub: 'RM 899 · Shop now →',
-      productHandle: 'accentum-plus-wireless',
-    },
-    {
-      icon: '🔥',
-      label: 'Deal · 19% Off',
-      title: 'Theragun PRO Plus Percussive Massage Device',
-      sub: 'RM 2899 · Shop now →',
-      productHandle: 'theragun-pro-plus-6th-generation',
-    },
-  ];
-
-  function handleNotifClick(n: typeof notificationFeed[number]) {
-    if (n.isFost) {
-      onNavToLogin?.();
-      return;
-    }
-    if (n.productHandle) {
-      const match = products.find(p => p.handle === n.productHandle);
-      if (match) onSelectProduct?.(match);
-    }
-  }
-
   const { totalItems, openCart } = useCart();
   const { products } = useProducts();
   const { user, logout, fostPriceEligible } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setAnnouncementVisible(false);
-      setTimeout(() => {
-        setAnnouncementIndex(i => (i + 1) % announcementMessages.length);
-        setAnnouncementVisible(true);
-      }, 400);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNotifVisible(false);
-      setTimeout(() => {
-        setNotifIndex(i => (i + 1) % 3);
-        setNotifVisible(true);
-      }, 400);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
 
   const searchResults = (() => {
     const trimmed = searchQuery.trim().toLowerCase();
@@ -147,287 +80,167 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
     }
   }
 
+  const navItem = (active: boolean) =>
+    `whitespace-nowrap py-3 text-[13px] transition-colors border-b-2 ${
+      active ? 'text-[#F16C10] border-[#F16C10] font-semibold' : 'text-neutral-700 border-transparent hover:text-[#161616]'
+    }`;
+
   return (
     <>
-      <header className="w-full">
-        {/* Logo + Icons Row */}
-        <div className="bg-white text-black border-b border-neutral-100">
-          <div className="max-w-7xl mx-auto px-3 md:px-4 flex items-center justify-between gap-2 h-24 md:h-28">
+      <header className="w-full bg-white sticky top-0 z-40 border-b border-neutral-200/80">
+        {/* Logo + actions row */}
+        <div className="max-w-7xl mx-auto px-4 md:px-8 flex items-center justify-between gap-3 h-16 md:h-[72px]">
+          <button className="flex min-w-0 items-center gap-3" onClick={onNavToHome} aria-label="OSTSOME home">
+            <img src={logoImg} alt="OSTSOME" className="h-10 w-10 md:h-11 md:w-11 shrink-0 object-contain" />
+            <span className="hidden sm:block text-[12px] leading-snug text-neutral-500 text-left max-w-[220px]">
+              Where Malaysia's tech enthusiasts get it first
+            </span>
+          </button>
 
-            {/* Logo + Tagline */}
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
             <button
-              className="flex min-w-0 items-center gap-2 md:gap-3 h-full py-3"
-              onClick={onNavToHome}
+              onClick={() => setSearchOpen(true)}
+              className="p-2 rounded-full hover:bg-neutral-100 transition-colors"
+              aria-label="Search"
             >
-              <img
-                src={logoImg}
-                alt="OSTSOME"
-                className="h-auto w-14 sm:w-16 md:w-auto md:h-full shrink-0 object-contain object-left"
-              />
-              {/* Mobile tagline — visible only on small screens */}
-              <div className="flex min-w-0 md:hidden flex-col justify-center gap-0">
-                <span className="text-[11px] font-bold text-black tracking-tight leading-none">
-                  The Tech You Choose.
-                </span>
-                <span className="text-[11px] font-bold text-[#F16C10] tracking-tight leading-none mt-0.5">
-                  The Support You Deserve.
-                </span>
-                <span className="text-[8px] sm:text-[9px] text-neutral-400 uppercase tracking-wide mt-1">
-                  Powered by Streamcast Asia
-                </span>
-              </div>
-              {/* Desktop tagline — hidden on small screens */}
-              <div className="hidden md:flex flex-col justify-center border-l-2 border-neutral-200 pl-5 gap-0">
-                <span className="text-[15px] font-bold text-black tracking-tight leading-none">
-                  The Tech You Choose.
-                </span>
-                <span className="text-[15px] font-bold text-[#F16C10] tracking-tight leading-none">
-                  The Support You Deserve.
-                </span>
-                <span className="text-[12px] text-neutral-500 leading-snug mt-2 max-w-[280px]">
-                  Curated products, expert advice and after-sales support from people who know the gear.
-                </span>
-                <span className="text-[10px] text-neutral-400 uppercase tracking-widest mt-1">
-                  Powered by Streamcast Asia
-                </span>
-              </div>
+              <Search size={20} />
             </button>
 
+            <button
+              onClick={openCart}
+              className="relative p-2 rounded-full hover:bg-neutral-100 transition-colors"
+              aria-label={`Cart (${totalItems} items)`}
+            >
+              <ShoppingCart size={20} />
+              {totalItems > 0 && (
+                <span className="absolute top-0 right-0 bg-[#F16C10] text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center leading-none">
+                  {totalItems > 99 ? '99+' : totalItems}
+                </span>
+              )}
+            </button>
 
-            <div className="flex shrink-0 items-center gap-2 md:gap-4">
-              {/* Notification Feed — sits just left of icons */}
-              <div className="hidden lg:block relative w-[260px] h-[68px] shrink-0">
-                {notificationFeed.map((n, i) => (
-                  <div
-                    key={i}
-                    onClick={() => handleNotifClick(n)}
-                    style={{
-                      opacity: notifVisible && i === notifIndex ? 1 : 0,
-                      transform: notifVisible && i === notifIndex ? 'translateY(0)' : 'translateY(-4px)',
-                      transition: 'opacity 0.4s ease, transform 0.4s ease, box-shadow 0.2s ease',
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      pointerEvents: i === notifIndex ? 'auto' : 'none',
-                      background: '#FFF8F1',
-                    }}
-                    className={`group flex items-start gap-3 rounded-xl px-4 py-3 w-[260px] border border-[#F16C10]/30 shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-[0_8px_28px_rgba(241,108,16,0.18)] hover:-translate-y-0.5 cursor-pointer`}
+            <div className="relative">
+              {user ? (
+                <>
+                  <button
+                    onClick={() => setProfileOpen(o => !o)}
+                    className="ml-1 w-9 h-9 rounded-full bg-[#161616] text-white text-xs font-bold flex items-center justify-center hover:bg-[#F16C10] transition"
+                    aria-label="My account"
                   >
-                    <span className="relative text-xl leading-none mt-0.5">
-                      {n.icon}
-                      <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#F16C10] animate-pulse" />
-                    </span>
-                    <div className="min-w-0">
-                      <span className="inline-block text-[9px] font-black uppercase tracking-widest text-white bg-[#F16C10] rounded-full px-2 py-0.5 mb-1">
-                        {n.label}
-                      </span>
-                      <p className="text-[13px] font-bold text-black leading-snug line-clamp-2">{n.title}</p>
-                      <p className="text-[11px] text-[#F16C10] font-semibold mt-0.5">{n.sub}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    {user.firstName.charAt(0).toUpperCase()}{user.lastName.charAt(0).toUpperCase()}
+                  </button>
 
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="hover:text-[#F16C10] transition-colors"
-              >
-                <Search size={24} />
-              </button>
-
-              {/* Cart icon with badge */}
-              <button
-                onClick={openCart}
-                className="relative hover:text-[#F16C10] transition-colors"
-                aria-label={`Cart (${totalItems} items)`}
-              >
-                <ShoppingCart size={24} />
-                {totalItems > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-[#F16C10] text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center leading-none">
-                    {totalItems > 99 ? '99+' : totalItems}
-                  </span>
-                )}
-              </button>
-
-              {/* User / Profile */}
-              <div className="relative">
-                {user ? (
-                  <>
-                    <button
-                      onClick={() => setProfileOpen(o => !o)}
-                      className="w-9 h-9 rounded-full bg-[#F16C10] text-white text-xs font-bold flex items-center justify-center hover:bg-[#d65f0e] transition"
-                      aria-label="My account"
-                    >
-                      {user.firstName.charAt(0).toUpperCase()}{user.lastName.charAt(0).toUpperCase()}
-                    </button>
-
-                    {profileOpen && (
-                      <>
-                        <div className="fixed inset-0 z-30" onClick={() => setProfileOpen(false)} />
-                        <div className="absolute right-0 top-12 z-40 w-64 bg-white rounded-2xl shadow-2xl border border-neutral-100 overflow-hidden">
-                          <div className="bg-[#F16C10]/5 px-4 py-4 border-b border-neutral-100">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-[#F16C10] text-white text-sm font-bold flex items-center justify-center shrink-0">
-                                {user.firstName.charAt(0).toUpperCase()}{user.lastName.charAt(0).toUpperCase()}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-sm font-bold text-black truncate">{user.firstName} {user.lastName}</p>
-                                <p className="text-xs text-neutral-400 truncate">{user.email}</p>
-                              </div>
+                  {profileOpen && (
+                    <>
+                      <div className="fixed inset-0 z-30" onClick={() => setProfileOpen(false)} />
+                      <div className="absolute right-0 top-12 z-40 w-64 bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden">
+                        <div className="bg-[#F6F2EC] px-4 py-4 border-b border-neutral-200">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-[#161616] text-white text-sm font-bold flex items-center justify-center shrink-0">
+                              {user.firstName.charAt(0).toUpperCase()}{user.lastName.charAt(0).toUpperCase()}
                             </div>
-                            <div className="flex items-center gap-1.5 mt-3 bg-[#F16C10]/10 border border-[#F16C10]/20 rounded-full px-3 py-1 w-fit">
-                              <Crown size={11} className="text-[#F16C10]" />
-                              <span className="text-[10px] font-bold text-[#F16C10] uppercase tracking-wider">FOST Member</span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-black truncate">{user.firstName} {user.lastName}</p>
+                              <p className="text-xs text-neutral-500 truncate">{user.email}</p>
                             </div>
                           </div>
-
-                          <div className="py-2">
-                            {[
-                              { label: 'My Orders',    emoji: '📦', tab: 'orders'  },
-                              { label: 'My Profile',   emoji: '👤', tab: 'profile' },
-                              { label: 'Saved Items',  emoji: '❤️', tab: 'saved'   },
-                              { label: 'Member Perks', emoji: '🏷️', tab: 'perks'   },
-                              { label: 'My Warranty',  emoji: '🛡️', tab: 'warranty' },
-                            ].map(item => (
-                              <button
-                                key={item.label}
-                                onClick={() => { setProfileOpen(false); onNavToAccount?.(item.tab); }}
-                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition text-left"
-                              >
-                                <span>{item.emoji}</span>
-                                {item.label}
-                              </button>
-                            ))}
-                          </div>
-
-                          <div className="border-t border-neutral-100 py-2">
-                            <button
-                              onClick={() => { logout(); setProfileOpen(false); onLogout?.(); }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition text-left font-medium"
-                            >
-                              <LogOut size={14} />
-                              Log out
-                            </button>
+                          <div className="flex items-center gap-1.5 mt-3 bg-white border border-[#F16C10]/30 rounded-full px-3 py-1 w-fit">
+                            <Crown size={11} className="text-[#F16C10]" />
+                            <span className="text-[10px] font-bold text-[#F16C10] uppercase tracking-wider">FOST Friend</span>
                           </div>
                         </div>
-                      </>
-                    )}
-                  </>
-                ) : (
+
+                        <div className="py-2">
+                          {[
+                            { label: 'My Orders',    emoji: '📦', tab: 'orders'  },
+                            { label: 'My Profile',   emoji: '👤', tab: 'profile' },
+                            { label: 'Saved Items',  emoji: '❤️', tab: 'saved'   },
+                            { label: 'Member Perks', emoji: '🏷️', tab: 'perks'   },
+                            { label: 'My Warranty',  emoji: '🛡️', tab: 'warranty' },
+                          ].map(item => (
+                            <button
+                              key={item.label}
+                              onClick={() => { setProfileOpen(false); onNavToAccount?.(item.tab); }}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition text-left"
+                            >
+                              <span>{item.emoji}</span>
+                              {item.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="border-t border-neutral-100 py-2">
+                          <button
+                            onClick={() => { logout(); setProfileOpen(false); onLogout?.(); }}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition text-left font-medium"
+                          >
+                            <LogOut size={14} />
+                            Log out
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className="flex items-center gap-1.5 md:gap-2 ml-1">
                   <button
                     onClick={onNavToLogin}
-                    className="hover:text-[#F16C10] transition-colors"
-                    aria-label="Login / Account"
+                    className="rounded-full bg-[#161616] text-white text-[12px] md:text-[13px] font-semibold px-3.5 md:px-4 py-2 hover:bg-black transition-colors"
                   >
-                    <User size={24} />
+                    Log in
                   </button>
-                )}
-              </div>
-
+                  <button
+                    onClick={onJoinFost ?? onNavToLogin}
+                    className="hidden sm:inline-flex rounded-full border border-[#161616] text-[#161616] text-[13px] font-semibold px-4 py-2 hover:bg-[#161616] hover:text-white transition-colors"
+                  >
+                    Join FOST
+                  </button>
+                </div>
+              )}
             </div>
-          </div>
-        </div>
-
-        {/* Orange Announcement Bar — rotating messages */}
-        <div className="bg-[#F16C10] text-white">
-          <div className="max-w-7xl mx-auto px-4 py-2.5 text-center text-sm font-semibold tracking-wide uppercase">
-            <span
-              style={{
-                display: 'inline-block',
-                transition: 'opacity 0.4s ease',
-                opacity: announcementVisible ? 1 : 0,
-              }}
-            >
-              {announcementMessages[announcementIndex]}
-            </span>
-          </div>
-        </div>
-
-        {/* Mobile Notification Strip — below announcement bar, hidden on desktop */}
-        <div
-          onClick={() => handleNotifClick(notificationFeed[notifIndex])}
-          className="lg:hidden bg-[#FFF8F1] border-b border-[#F16C10]/30 transition-shadow cursor-pointer"
-        >
-          <div className="px-4 py-2 flex items-center gap-2">
-            <span className="relative text-sm">
-              {notificationFeed[notifIndex].icon}
-              <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#F16C10] animate-pulse" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <span className="inline-block text-[9px] font-black uppercase tracking-widest text-white bg-[#F16C10] rounded-full px-2 py-0.5 mr-1.5">
-                {notificationFeed[notifIndex].label}
-              </span>
-              <span
-                className="text-[11px] font-bold text-black"
-                style={{ transition: 'opacity 0.4s ease', opacity: notifVisible ? 1 : 0 }}
-              >
-                {notificationFeed[notifIndex].title}
-              </span>
-            </div>
-            <span className="text-[11px] text-[#F16C10] font-semibold shrink-0 whitespace-nowrap">
-              {notificationFeed[notifIndex].sub.split('·')[1]?.trim() || 'View →'}
-            </span>
           </div>
         </div>
 
         {/* Navigation */}
-        <div className="border-b bg-white">
-          <div className="max-w-7xl mx-auto relative flex items-center">
+        <div className="max-w-7xl mx-auto relative flex items-center">
+          <button
+            onClick={() => scrollNav('left')}
+            className="md:hidden shrink-0 pl-2 py-3 text-neutral-400 hover:text-[#F16C10] transition-colors z-10"
+            aria-label="Scroll menu left"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <div
+            ref={navRef}
+            className="flex items-center gap-5 md:gap-6 overflow-x-auto scrollbar-hide px-2 md:px-8 scroll-smooth"
+          >
+            <button onClick={onNavToHome} className={navItem(currentPage === 'home')}>Home</button>
+            <button onClick={onNavToProducts} className={navItem(currentPage === 'products')}>All Products</button>
+            {navLinks.map(cat => (
+              <button
+                key={cat}
+                onClick={() => onNavToCategory?.(cat)}
+                className={navItem(currentPage === 'nav-category' && currentNavCategory === cat)}
+              >
+                {cat}
+              </button>
+            ))}
+            <button onClick={onNavToBrands} className={navItem(currentPage === 'brands' || currentPage === 'brand-detail')}>Brands</button>
             <button
-              onClick={() => scrollNav('left')}
-              className="md:hidden shrink-0 px-1 py-4 text-neutral-400 hover:text-[#F16C10] transition-colors z-10"
+              onClick={onNavToSeasonOffClearance}
+              className={`${navItem(currentPage === 'season-off-clearance')} ${currentPage === 'season-off-clearance' ? '' : '!text-neutral-400 hover:!text-[#161616]'}`}
             >
-              <ChevronLeft size={18} />
-            </button>
-            <div
-              ref={navRef}
-              className="flex items-center gap-6 text-sm text-neutral-700 overflow-x-auto scrollbar-hide px-2 md:px-4 py-4 scroll-smooth"
-            >
-              <button
-                onClick={onNavToHome}
-                className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${currentPage === 'home' ? 'text-[#F16C10] font-semibold' : ''}`}
-              >
-                New & Trending
-              </button>
-              <button
-                onClick={onNavToSeasonOffClearance}
-                className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${currentPage === 'season-off-clearance' ? 'text-[#F16C10] font-semibold' : ''}`}
-              >
-                Season Off Clearance
-              </button>
-              <button
-                onClick={onNavToProducts}
-                className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${currentPage === 'products' ? 'text-[#F16C10] font-semibold' : ''}`}
-              >
-                All Products
-              </button>
-              {navLinks.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => onNavToCategory?.(cat)}
-                  className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${
-                    currentPage === 'nav-category' && currentNavCategory === cat ? 'text-[#F16C10] font-semibold' : ''
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-              <button
-                onClick={onNavToBrands}
-                className={`whitespace-nowrap hover:text-[#F16C10] transition-colors ${
-                  currentPage === 'brands' || currentPage === 'brand-detail' ? 'text-[#F16C10] font-semibold' : ''
-                }`}
-              >
-                Brands
-              </button>
-            </div>
-            <button
-              onClick={() => scrollNav('right')}
-              className="md:hidden shrink-0 px-1 py-4 text-neutral-400 hover:text-[#F16C10] transition-colors z-10"
-            >
-              <ChevronRight size={18} />
+              Now or Never
             </button>
           </div>
+          <button
+            onClick={() => scrollNav('right')}
+            className="md:hidden shrink-0 pr-2 py-3 text-neutral-400 hover:text-[#F16C10] transition-colors z-10"
+            aria-label="Scroll menu right"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
       </header>
 

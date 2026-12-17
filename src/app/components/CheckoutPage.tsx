@@ -258,7 +258,7 @@ function ReviewStep({ onNext }: { onNext: () => void }) {
               className="flex-1 py-3 text-sm outline-none bg-transparent text-black placeholder-neutral-400"
             />
           </div>
-          <button className="px-5 py-3 rounded-xl border border-neutral-200 text-sm font-semibold text-black hover:bg-neutral-50 transition">
+          <button className="px-5 py-3 rounded-full border border-neutral-200 text-sm font-semibold text-black hover:bg-neutral-50 transition">
             Apply
           </button>
         </div>
@@ -568,7 +568,7 @@ function ConfirmationStep({ orderNum, onContinue }: { orderNum: string; onContin
       </p>
       <button
         onClick={onContinue}
-        className="w-full bg-black hover:bg-neutral-800 text-white font-bold py-4 rounded-xl transition text-base"
+        className="w-full bg-black hover:bg-neutral-800 text-white font-bold py-4 rounded-full transition text-base"
       >
         Continue Shopping
       </button>

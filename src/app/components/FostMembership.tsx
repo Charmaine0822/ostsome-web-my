@@ -68,7 +68,7 @@ export function FostMembership({ onJoin, onLearnMore, onLogin }: { onJoin?: () =
               <button onClick={onJoin} className="bg-[#F16C10] hover:bg-[#d65f0e] text-white px-8 py-4 rounded-xl font-bold text-base transition w-full sm:w-auto">
                 Join FOST
               </button>
-              <button onClick={onLearnMore} className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-xl font-semibold text-base transition w-full sm:w-auto">
+              <button onClick={onLearnMore} className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-full font-semibold text-base transition w-full sm:w-auto">
                 Learn More
               </button>
             </div>

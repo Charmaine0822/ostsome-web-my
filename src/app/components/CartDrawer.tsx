@@ -210,7 +210,7 @@ export function CartDrawer() {
                   </div>
                 ) : (
                   <button onClick={applyPoints} disabled={pointsLoading}
-                    className="w-full border border-[#F16C10] text-[#F16C10] hover:bg-[#F16C10]/5 disabled:opacity-60 font-semibold py-2.5 rounded-xl text-sm transition">
+                    className="w-full border border-[#F16C10] text-[#F16C10] hover:bg-[#F16C10]/5 disabled:opacity-60 font-semibold py-2.5 rounded-full text-sm transition">
                     {pointsLoading ? 'Applying…' : 'Use my points (selected products)'}
                   </button>
                 )}

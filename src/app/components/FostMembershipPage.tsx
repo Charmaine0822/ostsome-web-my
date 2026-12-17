@@ -133,7 +133,7 @@ export function FostMembershipPage({ onBack, onJoin, onLogin }: FostMembershipPa
           </button>
           <button
             onClick={onLogin}
-            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-xl font-semibold text-base transition w-full sm:w-auto flex items-center justify-center gap-2"
+            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-full font-semibold text-base transition w-full sm:w-auto flex items-center justify-center gap-2"
           >
             <LogIn size={16} />
             Log In
@@ -238,7 +238,7 @@ export function FostMembershipPage({ onBack, onJoin, onLogin }: FostMembershipPa
           </button>
           <button
             onClick={onLogin}
-            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-xl font-semibold text-base transition w-full sm:w-auto"
+            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-full font-semibold text-base transition w-full sm:w-auto"
           >
             Already a member? Log in
           </button>

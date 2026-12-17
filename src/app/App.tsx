@@ -1,19 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth, AUTH_REQUEST_EVENT } from './components/AuthContext';
 import { Header } from './components/Header';
-import { Hero } from './components/Hero';
-import { FridayFlashDeals } from './components/FridayFlashDeals';
-import { LaunchExclusive } from './components/LaunchExclusive';
-import { OneSeasonOff } from './components/OneSeasonOff';
 import { OneSeasonOffPage } from './components/OneSeasonOffPage';
-import { WhatsNewThisWeek } from './components/WhatsNewThisWeek';
-import { ShoppableSetup } from './components/ShoppableSetup';
-import { DiscoveryByLifestyle } from './components/DiscoveryByLifestyle';
-import { WhyEnthusiasts } from './components/WhyEnthusiasts';
-import { OurStory } from './components/OurStory';
-import { ContactAndTrust } from './components/ContactAndTrust';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
-import { FostMembership } from './components/FostMembership';
+import { HomeHero } from './components/home/HomeHero';
+import { FridayFinds } from './components/home/FridayFinds';
+import {
+  ThingsYoullLove, EverydayExtraordinary, FostCommunity, YourVoice, GuidesSection,
+  WhyShopWithUs, NowOrNever, MeetTheBrands, ForBrands,
+} from './components/home/HomeSections';
+import { SiteFooter } from './components/SiteFooter';
 import { FostMembershipPage } from './components/FostMembershipPage';
 import { WarrantyPage } from './components/WarrantyPage';
 import { WarrantyPill } from './components/WarrantyPill';
@@ -116,8 +112,6 @@ function AppInner() {
   const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   const { products: liveProducts } = useProducts();
-  const heshAncProduct = liveProducts.find(p => p.handle === 'skullcandy-hesh-anc-noise-canceling-wireless-headphones');
-  const lookiProduct = liveProducts.find(p => p.handle === 'looki-l1');
 
   // Friday flash deal products, in the order they should display in the
   // FridayFlashDeals homepage section. Keep this handle list in sync with
@@ -322,6 +316,8 @@ function AppInner() {
   };
 
   const handleNavToProducts = () => goTo({ page: 'products', search: '' });
+  const openSignup = () => setAuthModal({ open: true, view: 'signup' });
+  const openLogin = () => setAuthModal({ open: true, view: 'login' });
   const handleNavToHome = () => goTo({ page: 'home' });
   const handleNavToBrands = () => goTo({ page: 'brands' });
   const handleNavToSeasonOffClearance = () => goTo({ page: 'season-off-clearance' });
@@ -354,7 +350,7 @@ function AppInner() {
   const showHeader = page !== 'checkout';
 
   return (
-    <div className="min-h-screen bg-white pb-24 md:pb-0">
+    <div className="min-h-screen bg-white">
       {authModal.open && (
         <FostAuthModal
           initialView={authModal.view}
@@ -385,43 +381,45 @@ function AppInner() {
             goTo({ page: 'account', accountTab: (tab as AccountTab) ?? 'orders' });
           }}
           onLogout={() => goTo({ page: 'home' })}
+          onJoinFost={openSignup}
           currentPage={page}
           currentNavCategory={selectedNavCategory}
         />
       )}
 
       {page === 'home' && (
-        <>
-          <Hero
-            products={liveProducts}
-            onSelectProduct={handleSelectProduct}
+        <main>
+          <HomeHero
+            onExplore={handleNavToProducts}
+            onJoin={openSignup}
+            onSeeFriday={() => document.getElementById('friday-finds')?.scrollIntoView({ behavior: 'smooth' })}
           />
-          <FridayFlashDeals
+          <FridayFinds
             products={flashDealProducts}
-            isFostMember={Boolean(user)}
             onSelectProduct={handleSelectProduct}
-            onJoinFost={() => setAuthModal({ open: true, view: 'signup' })}
+            onLogin={openLogin}
+            onJoin={openSignup}
+            onSeeAll={handleNavToProducts}
           />
-          <WhatsNewThisWeek onShopAll={handleNavToProducts} onSelectProduct={handleSelectProduct} />
-          <DiscoveryByLifestyle onNavToLifestylePage={handleNavToLifestylePage} />
-          <FostMembership
-            onJoin={() => setAuthModal({ open: true, view: 'signup' })}
-            onLogin={() => setAuthModal({ open: true, view: 'login' })}
+          <ThingsYoullLove onSelectProduct={handleSelectProduct} onDiscover={handleNavToProducts} />
+          <EverydayExtraordinary
+            onNavToCategory={handleNavToNavCategory}
+            onSelectProduct={handleSelectProduct}
+            onExplore={handleNavToProducts}
+          />
+          <FostCommunity
+            onJoin={openSignup}
+            onLogin={openLogin}
             onLearnMore={() => goTo({ page: 'fost-membership' })}
+            onRewards={() => goTo({ page: 'rewards' })}
           />
-          <LaunchExclusive
-            onSelectProduct={handleSelectProduct}
-            onViewAll={() => goTo({ page: 'launch-exclusive' })}
-          />
-          <WhyEnthusiasts />
-          <OneSeasonOff
-            onSelectProduct={handleSelectProduct}
-            onViewAll={() => goTo({ page: 'one-season-off' })}
-          />
-          <ShoppableSetup onSelectProduct={handleSelectProduct} />
-          <OurStory />
-          <ContactAndTrust />
-        </>
+          <YourVoice onSeeMore={() => goTo({ page: 'fost-membership' })} />
+          <GuidesSection onNavToCategory={handleNavToNavCategory} />
+          <WhyShopWithUs onMore={() => goTo({ page: 'fost-membership' })} />
+          <NowOrNever onSelectProduct={handleSelectProduct} onViewAll={() => goTo({ page: 'one-season-off' })} />
+          <MeetTheBrands onSelectBrand={handleSelectBrand} onAllBrands={handleNavToBrands} />
+          <ForBrands />
+        </main>
       )}
 
       {page === 'products' && (
@@ -552,6 +550,16 @@ function AppInner() {
           onBack={() => goTo({ page: 'home' })}
           onSelectProduct={handleSelectProduct}
           initialTab={accountTab}
+        />
+      )}
+
+      {showHeader && page !== 'admin' && (
+        <SiteFooter
+          onNavToWarranty={() => goTo({ page: 'warranty' })}
+          onNavToFost={() => goTo({ page: 'fost-membership' })}
+          onNavToRewards={() => goTo({ page: 'rewards' })}
+          onNavToBrands={handleNavToBrands}
+          onNavToProducts={handleNavToProducts}
         />
       )}
     </div>

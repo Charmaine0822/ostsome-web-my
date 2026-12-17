@@ -165,14 +165,14 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <button
             onClick={loadOrders}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-neutral-200 rounded-xl hover:bg-neutral-50 transition disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-neutral-200 rounded-full hover:bg-neutral-50 transition disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Refresh
           </button>
           <button
             onClick={onLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-neutral-200 rounded-xl hover:bg-neutral-50 transition text-neutral-500"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-neutral-200 rounded-full hover:bg-neutral-50 transition text-neutral-500"
           >
             <Lock size={14} />
             Log out
