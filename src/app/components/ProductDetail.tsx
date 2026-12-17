@@ -906,7 +906,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                   </button>
                   <button
                     onClick={handleBuyNow}
-                    className="w-full bg-black hover:bg-neutral-800 text-white font-bold py-4 rounded-xl transition-colors text-sm uppercase tracking-wide"
+                    className="w-full bg-black hover:bg-neutral-800 text-white font-bold py-4 rounded-full transition-colors text-sm uppercase tracking-wide"
                   >
                     Buy Now
                   </button>

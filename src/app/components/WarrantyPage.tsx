@@ -70,7 +70,7 @@ function ClaimForm({ onViewClaims, onSubmitted }: { onViewClaims?: () => void; o
               {trackingDone ? <p className="text-green-600 text-sm font-semibold">Tracking number saved. Thank you!</p> : (
                 <div className="flex flex-col sm:flex-row gap-3">
                   <input className={inputCls} placeholder="Tracking number" value={tracking} onChange={e => setTracking(e.target.value)} />
-                  <button onClick={sendTracking} disabled={busy || tracking.trim().length < 3} className="bg-black text-white px-6 py-3 rounded-xl font-bold text-sm disabled:opacity-50 shrink-0">Submit</button>
+                  <button onClick={sendTracking} disabled={busy || tracking.trim().length < 3} className="bg-black text-white px-6 py-3 rounded-full font-bold text-sm disabled:opacity-50 shrink-0">Submit</button>
                 </div>
               )}
               {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
@@ -253,7 +253,7 @@ export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: Warranty
             <p className="text-neutral-500 text-sm mb-6">Once you're logged in, the form will appear here.</p>
             <div className="flex flex-col sm:flex-row gap-3">
               <button onClick={onJoin} className="bg-[#F16C10] hover:bg-[#d65f0e] text-white px-6 py-3 rounded-xl font-bold text-sm transition">Join FOST — It's Free</button>
-              <button onClick={onLogin} className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-6 py-3 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2"><LogIn size={16} /> Already a member? Log in</button>
+              <button onClick={onLogin} className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-6 py-3 rounded-full font-semibold text-sm transition flex items-center justify-center gap-2"><LogIn size={16} /> Already a member? Log in</button>
             </div>
           </div>
         ) : (

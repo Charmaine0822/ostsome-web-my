@@ -207,9 +207,10 @@ function SignupView({ onLogin, onSuccess }: {
   onLogin: () => void;
   onSuccess: (firstName: string, lastName: string, email: string, token: string | null) => void;
 }) {
-  const [form, setForm] = useState({
-    firstName: '', lastName: '', email: '', phone: '', birthYear: '', birthMonth: '', referralCode: '', password: '', confirm: '',
-  });
+  // Pre-fill the email typed into the homepage "Join the FOST Community" box.
+  const [form, setForm] = useState(() => ({
+    firstName: '', lastName: '', email: (() => { try { return sessionStorage.getItem('fost-signup-email') ?? ''; } catch { return ''; } })(), phone: '', birthYear: '', birthMonth: '', referralCode: '', password: '', confirm: '',
+  }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [agree, setAgree] = useState(false);
   const [loading, setLoading] = useState(false);
