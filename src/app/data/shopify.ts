@@ -350,6 +350,21 @@ export async function customerLogin(email: string, password: string): Promise<{ 
   return { token: result.customerAccessToken.accessToken, expiresAt: result.customerAccessToken.expiresAt };
 }
 
+// Customers can type their phone any way (+60123456789, 012-345 6789, 0123456789, 123456789).
+// Shopify only accepts the international format, so it is converted to +60… here.
+export function toShopifyPhone(raw?: string): string | undefined {
+  const v = String(raw || '').trim();
+  const digits = v.replace(/\D/g, '');
+  if (digits.length < 6) return undefined;
+  if (v.startsWith('+')) return '+' + digits;
+  if (digits.startsWith('60')) return '+' + digits;
+  if (digits.startsWith('0')) return '+60' + digits.slice(1);
+  return '+60' + digits;
+}
+
+const isPhoneError = (e: { field?: string[] | null; message: string }) =>
+  (e.field || []).some(f => /phone/i.test(f)) || /phone/i.test(e.message);
+
 export async function customerRegister(input: {
   firstName: string;
   lastName: string;
@@ -366,12 +381,13 @@ export async function customerRegister(input: {
     }
   `;
 
-  const data = await storefrontFetch<{
-    customerCreate: {
-      customer: { id: string } | null;
-      customerUserErrors: { code: string; message: string }[];
-    };
-  }>(query, { input });
+  type Res = { customerCreate: { customer: { id: string } | null; customerUserErrors: { code: string; field?: string[] | null; message: string }[] } };
+  const phone = toShopifyPhone(input.phone);
+  let data = await storefrontFetch<Res>(query, { input: { ...input, phone } });
+  // The phone is optional: if Shopify refuses it (format, or already used by another account), create the account without it.
+  if (phone && data.customerCreate.customerUserErrors.length > 0 && data.customerCreate.customerUserErrors.every(isPhoneError)) {
+    data = await storefrontFetch<Res>(query, { input: { ...input, phone: undefined } });
+  }
 
   const result = data.customerCreate;
   if (result.customerUserErrors.length > 0) {
@@ -463,7 +479,7 @@ export async function updateCustomerProfile(
   `;
   const data = await storefrontFetch<{
     customerUpdate: { customer: { id: string } | null; customerUserErrors: { message: string }[] };
-  }>(query, { token, customer: input });
+  }>(query, { token, customer: { ...input, phone: input.phone ? (toShopifyPhone(input.phone) ?? input.phone) : input.phone } });
 
   const errors = data.customerUpdate.customerUserErrors;
   return { success: errors.length === 0, errors: errors.map(e => e.message) };

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Clock, Edit2, Truck, Upload, X } from 'lucide-react';
+import { AlertCircle, Check, Clock, Edit2, Truck, Upload, X } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import { compressImage, listClaims, listRegistrations, sendClaimTracking, updateClaim, fmtDate, WARRANTY_STATUS_STYLE, REG_STATUS_STYLE } from '../data/warranty';
+import { compressImage, listClaims, listRegistrations, sendClaimTracking, updateClaim, fmtDate, WARRANTY_STATUS_STYLE, REG_STATUS_STYLE, inputCls, fieldCls, checkClaim, CHECK_FIELDS_MSG, scrollToFirstError } from '../data/warranty';
 import type { WarrantyClaim, WarrantyRegistration } from '../data/warranty';
 
-const inputCls = 'w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#F16C10] transition text-black bg-white';
+const FieldError = ({ msg }: { msg?: string }) => msg ? <span className="flex items-center gap-1 text-xs font-normal text-red-500 mt-1"><AlertCircle size={12} /> {msg}</span> : null;
 const fmt = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
 function ClaimCard({ claim, token, onChanged }: { claim: WarrantyClaim; token: string; onChanged: () => void }) {
@@ -15,12 +15,15 @@ function ClaimCard({ claim, token, onChanged }: { claim: WarrantyClaim; token: s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF(p => ({ ...p, [k]: e.target.value }));
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setF(p => ({ ...p, [k]: e.target.value })); setErrs(p => ({ ...p, [k]: '' })); };
   const closed = claim.status === 'Completed' || claim.status === 'Rejected';
 
   const save = async () => {
     setError('');
-    if (!f.orderId.trim() || !f.name.trim() || !f.phone.trim() || !f.address.trim() || !f.issue.trim()) { setError('Please fill in all required fields.'); return; }
+    const bad = checkClaim(f);
+    setErrs(bad);
+    if (Object.keys(bad).length) { setError(CHECK_FIELDS_MSG); scrollToFirstError(); return; }
     setBusy(true);
     try {
       const invoice = file ? await compressImage(file) : undefined;
@@ -73,12 +76,12 @@ function ClaimCard({ claim, token, onChanged }: { claim: WarrantyClaim; token: s
           {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
         </>
       ) : (
-        <div className="grid gap-3 mt-4">
-          <label className="text-sm font-semibold">Order ID *<input className={`${inputCls} mt-1 font-normal`} value={f.orderId} onChange={set('orderId')} /></label>
-          <label className="text-sm font-semibold">Name *<input className={`${inputCls} mt-1 font-normal`} value={f.name} onChange={set('name')} /></label>
-          <label className="text-sm font-semibold">Contact Number *<input className={`${inputCls} mt-1 font-normal`} value={f.phone} onChange={set('phone')} inputMode="tel" /></label>
-          <label className="text-sm font-semibold">Address *<textarea className={`${inputCls} mt-1 font-normal`} rows={3} value={f.address} onChange={set('address')} /></label>
-          <label className="text-sm font-semibold">Reason / Issue *<textarea className={`${inputCls} mt-1 font-normal`} rows={4} value={f.issue} onChange={set('issue')} /></label>
+        <div className="grid gap-3 mt-4" data-check-form>
+          <label className="text-sm font-semibold">Order ID *<input className={fieldCls(errs.orderId)} value={f.orderId} onChange={set('orderId')} /><FieldError msg={errs.orderId} /></label>
+          <label className="text-sm font-semibold">Name *<input className={fieldCls(errs.name)} value={f.name} onChange={set('name')} /><FieldError msg={errs.name} /></label>
+          <label className="text-sm font-semibold">Contact Number *<input className={fieldCls(errs.phone)} value={f.phone} onChange={set('phone')} inputMode="tel" /><FieldError msg={errs.phone} /></label>
+          <label className="text-sm font-semibold">Address *<textarea className={fieldCls(errs.address)} rows={3} value={f.address} onChange={set('address')} /><FieldError msg={errs.address} /></label>
+          <label className="text-sm font-semibold">Reason / Issue *<textarea className={fieldCls(errs.issue)} rows={4} value={f.issue} onChange={set('issue')} /><FieldError msg={errs.issue} /></label>
           <div>
             <p className="text-sm font-semibold mb-1">Invoice screenshot {claim.hasInvoice ? '(upload a new one to replace the current)' : ''}</p>
             <label className="flex items-center gap-2 border border-dashed border-neutral-300 rounded-xl px-4 py-3 text-sm text-neutral-500 cursor-pointer hover:border-[#F16C10]">
@@ -89,7 +92,7 @@ function ClaimCard({ claim, token, onChanged }: { claim: WarrantyClaim; token: s
           {error && <p className="text-red-500 text-sm">{error}</p>}
           <div className="flex gap-3">
             <button onClick={save} disabled={busy} className="bg-[#F16C10] hover:bg-[#d65f0e] disabled:opacity-60 text-white px-6 py-3 rounded-xl font-bold text-sm transition">{busy ? 'Saving…' : 'Save changes'}</button>
-            <button onClick={() => { setEditing(false); setError(''); setFile(null); }} disabled={busy} className="border border-neutral-200 hover:border-neutral-400 px-5 py-3 rounded-xl font-semibold text-sm flex items-center gap-1.5"><X size={14} /> Cancel</button>
+            <button onClick={() => { setEditing(false); setError(''); setErrs({}); setFile(null); }} disabled={busy} className="border border-neutral-200 hover:border-neutral-400 px-5 py-3 rounded-xl font-semibold text-sm flex items-center gap-1.5"><X size={14} /> Cancel</button>
           </div>
         </div>
       )}

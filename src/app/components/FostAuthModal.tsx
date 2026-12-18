@@ -20,10 +20,11 @@ const birthYears = Array.from({ length: 100 + 1 }, (_, i) => CURRENT_YEAR - i);
 
 // ─── SHARED HELPERS ───────────────────────────────────────────────────────────
 
-function PasswordInput({ value, onChange, placeholder }: {
+function PasswordInput({ value, onChange, placeholder, invalid }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  invalid?: boolean;
 }) {
   const [show, setShow] = useState(false);
   return (
@@ -33,7 +34,7 @@ function PasswordInput({ value, onChange, placeholder }: {
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder ?? '••••••••'}
-        className="w-full border border-neutral-200 rounded-xl px-4 py-3 pr-11 text-sm outline-none focus:border-[#F16C10] transition text-black placeholder-neutral-400 bg-white"
+        className={`w-full border rounded-xl px-4 py-3 pr-11 text-sm outline-none focus:border-[#F16C10] transition text-black placeholder-neutral-400 ${invalid ? 'border-red-300 bg-red-50' : 'border-neutral-200 bg-white'}`}
       />
       <button
         type="button"
@@ -86,6 +87,11 @@ function sanitizePhone(value: string) {
   return value.replace(/[^\d\s\+\-\(\)]/g, '');
 }
 
+// Brings the first red field into view (the sign-up form is long on phones).
+function scrollToFirstError() {
+  setTimeout(() => document.querySelector('[data-check-form] .bg-red-50')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+}
+
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
@@ -118,7 +124,7 @@ function LoginView({ onSignup, onForgot, onSuccess }: {
 
   async function handleSubmit() {
     const e = validate();
-    if (Object.keys(e).length) { setErrors(e); return; }
+    if (Object.keys(e).length) { setErrors(e); scrollToFirstError(); return; }
     setLoading(true);
     try {
       const result = await customerLogin(email, password);
@@ -236,17 +242,17 @@ function SignupView({ onLogin, onSuccess }: {
     if (!form.lastName.trim()) e.lastName = 'Required';
     if (!form.email) e.email = 'Required';
     else if (!isValidEmail(form.email)) e.email = 'Enter a valid email address';
-    if (form.phone && !/^[\d\s\+\-\(\)]{7,15}$/.test(form.phone)) e.phone = 'Enter a valid phone number';
     if (!form.password) e.password = 'Required';
+    else if (!form.confirm) e.confirm = 'Please re-enter your password';
     else if (form.password.length < 8) e.password = 'Minimum 8 characters';
-    if (form.password !== form.confirm) e.confirm = 'Passwords do not match';
+    if (form.confirm && form.password !== form.confirm) e.confirm = 'Passwords do not match';
     if (!agree) e.agree = 'Please agree to the terms';
     return e;
   }
 
   async function handleSubmit() {
     const e = validate();
-    if (Object.keys(e).length) { setErrors(e); return; }
+    if (Object.keys(e).length) { setErrors(e); scrollToFirstError(); return; }
     setLoading(true);
     try {
       const result = await customerRegister({
@@ -298,7 +304,7 @@ function SignupView({ onLogin, onSuccess }: {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-check-form>
       <div className="text-center mb-1">
         <h2 className="text-xl font-bold text-black mb-1">Join FOST</h2>
         <p className="text-sm text-neutral-500">Free membership. Better prices. Early access.</p>
@@ -343,7 +349,7 @@ function SignupView({ onLogin, onSuccess }: {
               inputMode="numeric"
               value={form.phone}
               onChange={e => handlePhoneChange(e.target.value)}
-              placeholder="+65 9123 4567"
+              placeholder="Phone number"
               className={`w-full border rounded-xl pl-9 pr-3 py-3 text-sm outline-none focus:border-[#F16C10] transition text-black placeholder-neutral-400 ${errors.phone ? 'border-red-300 bg-red-50' : 'border-neutral-200'}`}
             />
           </div>
@@ -381,19 +387,19 @@ function SignupView({ onLogin, onSuccess }: {
       </div>
 
       <FieldRow label="Password" error={errors.password}>
-        <PasswordInput value={form.password} onChange={set('password')} placeholder="Min. 8 characters" />
+        <PasswordInput value={form.password} onChange={set('password')} placeholder="Min. 8 characters" invalid={!!errors.password} />
         <StrengthBar password={form.password} />
       </FieldRow>
 
       <FieldRow label="Confirm Password" error={errors.confirm}>
-        <PasswordInput value={form.confirm} onChange={set('confirm')} placeholder="Re-enter password" />
+        <PasswordInput value={form.confirm} onChange={set('confirm')} placeholder="Re-enter password" invalid={!!errors.confirm} />
       </FieldRow>
 
       <div>
         <label className="flex items-start gap-3 cursor-pointer">
           <div
             onClick={() => { setAgree(a => !a); setErrors(prev => ({ ...prev, agree: '' })); }}
-            className={`mt-0.5 w-4 h-4 shrink-0 rounded border-2 flex items-center justify-center transition ${agree ? 'bg-[#F16C10] border-[#F16C10]' : 'border-neutral-300'}`}
+            className={`mt-0.5 w-4 h-4 shrink-0 rounded border-2 flex items-center justify-center transition ${agree ? 'bg-[#F16C10] border-[#F16C10]' : errors.agree ? 'border-red-400 bg-red-50' : 'border-neutral-300'}`}
           >
             {agree && <Check size={10} strokeWidth={3} className="text-white" />}
           </div>
@@ -406,6 +412,8 @@ function SignupView({ onLogin, onSuccess }: {
         </label>
         {errors.agree && <p className="text-xs text-red-500 mt-1 ml-7">{errors.agree}</p>}
       </div>
+
+      {Object.values(errors).some(Boolean) && <p className="text-sm text-red-500 text-center -mb-1">Please check the fields highlighted in red.</p>}
 
       <button
         onClick={handleSubmit}

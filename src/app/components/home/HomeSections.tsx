@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ArrowRight, Camera, ImageIcon } from 'lucide-react';
+import { ArrowRight, ImageIcon } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { useProducts } from '../../hooks/useProducts';
 import { useAuth } from '../AuthContext';
 import { MTW5_HANDLE } from '../../data/homeFeatured';
 import { getFostPrice } from '../../data/pricing';
 import { getCampaignDeal, CLEARANCE_FEATURED_HANDLES } from '../../data/campaignDeals';
-import { COMMUNITY_CARDS, COMMUNITY_PHOTOS, GUIDES, WHY_OSTSOME, ALSO_AT_OSTSOME, waLink } from '../../data/homeContent';
+import { useApprovedSetupPhotos, SetupPhotoTile, ShareSetupTile, SetupUploadModal } from './SetupPhotos';
+import { COMMUNITY_CARDS, GUIDES, WHY_OSTSOME, ALSO_AT_OSTSOME, waLink } from '../../data/homeContent';
 import { Container, Eyebrow, PillButton, SectionHeader, TextLink, PlaceholderTile, rm } from './shared';
 
 import sennheiserImg from '../../../imports/Sennheiser FOST.png';
@@ -192,6 +193,8 @@ export function FostCommunity({ onJoin, onLogin, onLearnMore, onRewards }: { onJ
 /* ─── Your Voice. Your Picks. Your OSTSOME. ──────────────────────────── */
 
 export function YourVoice({ onSeeMore }: { onSeeMore: () => void }) {
+  const photos = useApprovedSetupPhotos();
+  const [uploadOpen, setUploadOpen] = useState(false);
   return (
     <section className="bg-[#F6F2EC] py-14 md:py-20">
       <Container>
@@ -200,43 +203,33 @@ export function YourVoice({ onSeeMore }: { onSeeMore: () => void }) {
           subtitle="Try new products before they launch. Share what you love. Vote for what comes next. Help shape the discoveries our community enjoys."
         />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {COMMUNITY_CARDS.map(card => (
-            <a
-              key={card.title}
-              href={waLink(card.whatsappText)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group rounded-2xl bg-white border border-black/5 p-5 md:p-6 hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-center gap-2">
-                <card.icon size={14} className="text-[#F16C10]" />
-                <Eyebrow>{card.eyebrow}</Eyebrow>
-              </div>
-              <p className="mt-2 text-[16px] font-bold text-[#161616]">{card.title}</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-600">{card.body}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-[#161616] group-hover:text-[#F16C10]">
-                Count me in <ArrowRight size={12} />
-              </span>
-            </a>
-          ))}
+          {COMMUNITY_CARDS.map((card, idx) => {
+            const inner = (
+              <>
+                <div className="flex items-center gap-2">
+                  <card.icon size={14} className="text-[#F16C10]" />
+                  <Eyebrow>{card.eyebrow}</Eyebrow>
+                </div>
+                <p className="mt-2 text-[16px] font-bold text-[#161616]">{card.title}</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-600">{card.body}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-[#161616] group-hover:text-[#F16C10]">
+                  {idx === 1 ? 'Share my setup' : 'Count me in'} <ArrowRight size={12} />
+                </span>
+              </>
+            );
+            const cls = 'group block text-left rounded-2xl bg-white border border-black/5 p-5 md:p-6 hover:shadow-md transition-shadow';
+            // The "Your Setup" card opens the photo upload; the others go to WhatsApp.
+            return idx === 1 ? (
+              <button key={card.title} type="button" onClick={() => setUploadOpen(true)} className={cls}>{inner}</button>
+            ) : (
+              <a key={card.title} href={waLink(card.whatsappText)} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>
+            );
+          })}
         </div>
 
         <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          {COMMUNITY_PHOTOS.map((photo, i) =>
-            photo.image ? (
-              <figure key={i} className="relative aspect-square rounded-2xl overflow-hidden bg-[#EEE8E0]">
-                <img src={photo.image} alt={photo.caption || 'A FOST friend’s setup'} className="h-full w-full object-cover" />
-                {photo.caption && <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-[12px] text-white">{photo.caption}</figcaption>}
-              </figure>
-            ) : (
-              <a key={i} href={waLink("Hi, I'd like to share a photo of my setup with OSTSOME.")} target="_blank" rel="noopener noreferrer" className="block">
-                <PlaceholderTile
-                  className="aspect-square rounded-2xl hover:bg-[#E7DFD4] transition-colors"
-                  icon={<Camera size={22} strokeWidth={1.5} />}
-                  label="Your setup could be here"
-                />
-              </a>
-            ),
+          {[0, 1, 2, 3].map(i =>
+            photos[i] ? <SetupPhotoTile key={i} photo={photos[i]} /> : <ShareSetupTile key={i} onClick={() => setUploadOpen(true)} />,
           )}
         </div>
 
@@ -244,6 +237,7 @@ export function YourVoice({ onSeeMore }: { onSeeMore: () => void }) {
           <PillButton onClick={onSeeMore}>See What You Can Be Part Of</PillButton>
         </div>
       </Container>
+      <SetupUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
     </section>
   );
 }

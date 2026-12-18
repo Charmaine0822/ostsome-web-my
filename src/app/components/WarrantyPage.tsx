@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, Crown, LogIn, ChevronLeft, Check, Upload, Clock, Wrench, AlertCircle } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import { warrantyPost as post, compressImage, registerWarranty, listRegistrations, shopeeOrderDate, getStartTab, fmtDate, PLATFORMS, BRANDS, REGISTER_WITHIN_DAYS, REG_STATUS_STYLE } from '../data/warranty';
+import { warrantyPost as post, compressImage, registerWarranty, listRegistrations, shopeeOrderDate, getStartTab, fmtDate, PLATFORMS, BRANDS, REGISTER_WITHIN_DAYS, REG_STATUS_STYLE, inputCls, fieldCls, digitCount, checkClaim, CHECK_FIELDS_MSG, scrollToFirstError } from '../data/warranty';
 import type { WarrantyRegistration } from '../data/warranty';
 import { MyWarranty } from './MyWarranty';
 
 type WarrantyPageProps = { onBack?: () => void; onJoin?: () => void; onLogin?: () => void; onViewClaims?: () => void };
 
-const inputCls = 'w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#F16C10] transition text-black bg-white';
+
+function FieldError({ msg }: { msg?: string }) {
+  return msg ? <span className="flex items-center gap-1 text-xs font-normal text-red-500 mt-1"><AlertCircle size={12} /> {msg}</span> : null;
+}
 
 function WarrantyOfficeInfo() {
   return (
@@ -35,11 +38,14 @@ function ClaimForm({ onViewClaims, onSubmitted }: { onViewClaims?: () => void; o
   const [claimId, setClaimId] = useState('');
   const [tracking, setTracking] = useState('');
   const [trackingDone, setTrackingDone] = useState(false);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF(p => ({ ...p, [k]: e.target.value }));
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setF(p => ({ ...p, [k]: e.target.value })); setErrs(p => ({ ...p, [k]: '' })); };
 
   const submit = async () => {
     setError('');
-    if (!f.orderId.trim() || !f.name.trim() || !f.phone.trim() || !f.address.trim() || !f.issue.trim()) { setError('Please fill in all required fields.'); return; }
+    const bad = checkClaim(f);
+    setErrs(bad);
+    if (Object.keys(bad).length) { setError(CHECK_FIELDS_MSG); scrollToFirstError(); return; }
     setBusy(true);
     try {
       const invoice = file ? await compressImage(file) : undefined;
@@ -77,14 +83,14 @@ function ClaimForm({ onViewClaims, onSubmitted }: { onViewClaims?: () => void; o
             </div>
           </div>
   ) : (
-          <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-6 grid gap-4">
+          <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-6 grid gap-4" data-check-form>
             <p className="flex items-center gap-2 text-green-600 text-sm font-bold"><Check size={16} /> Logged in as {user.email}</p>
             <button onClick={onViewClaims} className="text-left text-sm font-semibold text-[#F16C10] hover:underline">View my previous warranty claims</button>
-            <label className="text-sm font-semibold">Order ID *<input className={`${inputCls} mt-1 font-normal`} value={f.orderId} onChange={set('orderId')} placeholder="Shopee / Lazada / website order ID" /></label>
-            <label className="text-sm font-semibold">Name *<input className={`${inputCls} mt-1 font-normal`} value={f.name} onChange={set('name')} /></label>
-            <label className="text-sm font-semibold">Contact Number *<input className={`${inputCls} mt-1 font-normal`} value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="e.g. 012-3456789" /></label>
-            <label className="text-sm font-semibold">Address (for returning purpose) *<textarea className={`${inputCls} mt-1 font-normal`} rows={3} value={f.address} onChange={set('address')} /></label>
-            <label className="text-sm font-semibold">Reason / Issue of Warranty *<textarea className={`${inputCls} mt-1 font-normal`} rows={4} value={f.issue} onChange={set('issue')} placeholder="Describe the problem" /></label>
+            <label className="text-sm font-semibold">Order ID *<input className={fieldCls(errs.orderId)} value={f.orderId} onChange={set('orderId')} placeholder="Shopee / Lazada / website order ID" /><FieldError msg={errs.orderId} /></label>
+            <label className="text-sm font-semibold">Name *<input className={fieldCls(errs.name)} value={f.name} onChange={set('name')} /><FieldError msg={errs.name} /></label>
+            <label className="text-sm font-semibold">Contact Number *<input className={fieldCls(errs.phone)} value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="Your phone number" /><FieldError msg={errs.phone} /></label>
+            <label className="text-sm font-semibold">Address (for returning purpose) *<textarea className={fieldCls(errs.address)} rows={3} value={f.address} onChange={set('address')} /><FieldError msg={errs.address} /></label>
+            <label className="text-sm font-semibold">Reason / Issue of Warranty *<textarea className={fieldCls(errs.issue)} rows={4} value={f.issue} onChange={set('issue')} placeholder="Describe the problem" /><FieldError msg={errs.issue} /></label>
             <div>
               <p className="text-sm font-semibold mb-1">Screenshot of Shopee invoice (if available)</p>
               <label className="flex items-center gap-2 border border-dashed border-neutral-300 rounded-xl px-4 py-3 text-sm text-neutral-500 cursor-pointer hover:border-[#F16C10]">
@@ -100,22 +106,32 @@ function ClaimForm({ onViewClaims, onSubmitted }: { onViewClaims?: () => void; o
   );
 }
 
-function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?: () => void; existing?: WarrantyRegistration | null; onRegistered?: () => void }) {
+function RegisterForm({ onViewClaims, onRegistered }: { onViewClaims?: () => void; onRegistered?: () => void }) {
   const { user, shopifyToken } = useAuth();
   const [f, setF] = useState({ orderId: '', platform: 'Shopee', brand: 'Sennheiser', model: '', phone: '', orderDate: '' });
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ reg: WarrantyRegistration; again: boolean } | null>(null);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(p => ({ ...p, [k]: e.target.value }));
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setF(p => ({ ...p, [k]: e.target.value })); setErrs(p => ({ ...p, [k]: '' })); };
   const isShopee = f.platform === 'Shopee';
   const autoDate = isShopee ? shopeeOrderDate(f.orderId) : '';
+  const showDate = !isShopee || (f.orderId.trim().length > 5 && !autoDate) || !!errs.orderDate;
 
   const submit = async () => {
     setError('');
-    if (!f.orderId.trim() || !f.model.trim() || !f.phone.trim()) { setError('Please fill in all required fields.'); return; }
-    if (!isShopee && !f.orderDate) { setError('Please enter your order date.'); return; }
-    if (!file) { setError('Please upload a screenshot of your invoice / order.'); return; }
+    const bad: Record<string, string> = {};
+    const oid = f.orderId.replace(/\s+/g, '');
+    if (!oid) bad.orderId = 'Please enter your Order ID.';
+    else if (oid.length < 5) bad.orderId = 'Please enter your full Order ID (at least 5 characters).';
+    if (!autoDate && !f.orderDate) bad.orderDate = 'Please enter your order date.';
+    if (!f.model.trim()) bad.model = 'Please enter the product model.';
+    if (!f.phone.trim()) bad.phone = 'Please enter your contact number.';
+    else if (digitCount(f.phone) < 6) bad.phone = 'Please enter a valid contact number.';
+    if (!file) bad.file = 'Please upload a screenshot of your invoice / order.';
+    setErrs(bad);
+    if (Object.keys(bad).length) { setError(CHECK_FIELDS_MSG); scrollToFirstError(); return; }
     setBusy(true);
     try {
       const invoice = file ? await compressImage(file) : undefined;
@@ -128,20 +144,6 @@ function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?:
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong.'); }
     setBusy(false);
   };
-
-  // The +3 months can be registered once per FOST member.
-  if (existing && !done) {
-    return (
-      <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-6">
-        <p className="flex items-center gap-2 font-bold text-black mb-2"><ShieldCheck size={18} className="text-[#F16C10]" /> Your +3 months extended warranty is already registered</p>
-        <p className="text-sm text-neutral-600 mb-4">
-          The FOST +3 months extended warranty can be registered once per member. You have registered it for <span className="font-semibold text-black">{existing.product}</span> (order {existing.orderId}).
-          Your other purchases still come with the standard warranty: 1 year, or 2 years for Satechi, counted from the order date.
-        </p>
-        <p className="text-sm text-neutral-600">If any product needs repair, choose “Warranty claim” above.</p>
-      </div>
-    );
-  }
 
   if (done) {
     const { reg, again } = done;
@@ -163,25 +165,30 @@ function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?:
           {ok ? 'Thank you for registering! A confirmation email is on its way (it may land in another folder). Need a repair later? Just choose “Warranty claim” here.'
               : 'Our team will verify your order and email you once your extended warranty is confirmed.'}
         </p>
-        <button onClick={onViewClaims} className="text-sm font-semibold text-[#F16C10] hover:underline">View my warranty</button>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <button onClick={onViewClaims} className="text-sm font-semibold text-[#F16C10] hover:underline">View my warranty</button>
+          <button onClick={() => { setDone(null); setFile(null); setErrs({}); setError(''); setF(p => ({ ...p, orderId: '', model: '', orderDate: '' })); }} className="text-sm font-semibold text-[#F16C10] hover:underline">Register another order</button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-6 grid gap-4">
+    <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-6 grid gap-4" data-check-form>
       <p className="flex items-center gap-2 text-green-600 text-sm font-bold"><Check size={16} /> Logged in as {user?.email}</p>
       <p className="text-sm text-neutral-600">Register within <strong>{REGISTER_WITHIN_DAYS} days of your order date</strong> to add 3 months to your warranty. This is only a registration, so you don’t need to send us your product.</p>
       <label className="text-sm font-semibold">Purchase platform *
         <select className={`${inputCls} mt-1 font-normal`} value={f.platform} onChange={set('platform')}>{PLATFORMS.map(p => <option key={p}>{p}</option>)}</select>
       </label>
       <label className="text-sm font-semibold">Order ID *
-        <input className={`${inputCls} mt-1 font-normal`} value={f.orderId} onChange={set('orderId')} placeholder={isShopee ? 'e.g. 261210H0QF797Q' : 'Your order number'} />
+        <input className={fieldCls(errs.orderId)} value={f.orderId} onChange={set('orderId')} placeholder={isShopee ? 'e.g. 261210H0QF797Q' : 'Your order number'} />
         {isShopee && autoDate && <span className="block text-xs font-normal text-green-600 mt-1">Order date: {fmtDate(autoDate)}</span>}
+        <FieldError msg={errs.orderId} />
       </label>
-      {(!isShopee || (f.orderId.trim().length > 5 && !autoDate)) && (
+      {showDate && (
         <label className="text-sm font-semibold">Order date *
-          <input type="date" className={`${inputCls} mt-1 font-normal`} value={f.orderDate} onChange={set('orderDate')} max={new Date().toISOString().slice(0, 10)} />
+          <input type="date" className={fieldCls(errs.orderDate)} value={f.orderDate} onChange={set('orderDate')} max={new Date().toISOString().slice(0, 10)} />
+          <FieldError msg={errs.orderDate} />
         </label>
       )}
       <div className="grid sm:grid-cols-2 gap-4">
@@ -189,16 +196,18 @@ function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?:
           <select className={`${inputCls} mt-1 font-normal`} value={f.brand} onChange={set('brand')}>{BRANDS.map(b => <option key={b}>{b}</option>)}</select>
         </label>
         <label className="text-sm font-semibold">Product model *
-          <input className={`${inputCls} mt-1 font-normal`} value={f.model} onChange={set('model')} placeholder="e.g. MOMENTUM 4" />
+          <input className={fieldCls(errs.model)} value={f.model} onChange={set('model')} placeholder="e.g. MOMENTUM 4" />
+          <FieldError msg={errs.model} />
         </label>
       </div>
-      <label className="text-sm font-semibold">Contact Number *<input className={`${inputCls} mt-1 font-normal`} value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="e.g. 012-3456789" /></label>
+      <label className="text-sm font-semibold">Contact Number *<input className={fieldCls(errs.phone)} value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="Your phone number" /><FieldError msg={errs.phone} /></label>
       <div>
         <p className="text-sm font-semibold mb-1">Screenshot of invoice / order *</p>
-        <label className="flex items-center gap-2 border border-dashed border-neutral-300 rounded-xl px-4 py-3 text-sm text-neutral-500 cursor-pointer hover:border-[#F16C10]">
+        <label className={`flex items-center gap-2 border border-dashed rounded-xl px-4 py-3 text-sm text-neutral-500 cursor-pointer hover:border-[#F16C10] ${errs.file ? 'border-red-400 bg-red-50' : 'border-neutral-300'}`}>
           <Upload size={16} /> {file ? file.name : 'Choose an image'}
-          <input type="file" accept="image/*" className="hidden" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+          <input type="file" accept="image/*" className="hidden" onChange={e => { setFile(e.target.files?.[0] ?? null); setErrs(p => ({ ...p, file: '' })); }} />
         </label>
+        <FieldError msg={errs.file} />
       </div>
       {error && <p className="text-red-500 text-sm">{error}</p>}
       <button onClick={submit} disabled={busy} className="bg-[#F16C10] hover:bg-[#d65f0e] disabled:opacity-60 text-white px-6 py-3.5 rounded-xl font-bold text-sm transition">{busy ? 'Registering…' : 'Register +3 months warranty'}</button>
@@ -219,8 +228,6 @@ export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: Warranty
   }, [shopifyToken]);
   useEffect(loadRegs, [loadRegs]);
   const refresh = () => { loadRegs(); setListKey(k => k + 1); };
-  // A rejected registration does not use up the perk, so the member can register again.
-  const existing = regs?.find(r => r.status !== 'Rejected') ?? null;
 
   return (
     <section className="bg-white min-h-[70vh]">
@@ -259,7 +266,7 @@ export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: Warranty
         ) : (
           <>
             {tab === 'register'
-              ? (regs === null ? <p className="text-sm text-neutral-400">Loading…</p> : <RegisterForm onViewClaims={onViewClaims} existing={existing} onRegistered={refresh} />)
+              ? (regs === null ? <p className="text-sm text-neutral-400">Loading…</p> : <RegisterForm onViewClaims={onViewClaims} onRegistered={refresh} />)
               : <ClaimForm onViewClaims={onViewClaims} onSubmitted={refresh} />}
             <div className="border-t border-neutral-200 mt-10 pt-8">
               <MyWarranty key={listKey} />

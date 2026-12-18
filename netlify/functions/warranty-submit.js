@@ -84,7 +84,7 @@ exports.handler = async event => {
     let out; try { out = JSON.parse(text); } catch { out = null; }
     if (!out) { console.error('warranty-submit: bad response from sheet', text.slice(0, 200)); return respond(502, { error: 'Could not save your request. Please try again.' }); }
     if (!out.ok) {
-      if (out.limit) return respond(409, { error: 'Your FOST +3 months extended warranty has already been registered for another order. It can be registered once per member.', limit: true });
+      if (out.limit) return respond(409, { error: 'This order has already been registered for the +3 months extended warranty.', limit: true });
       if (out.notFound) return respond(404, { error: 'We could not find a warranty request with that Order ID under your account.' });
       if (out.locked) return respond(409, { error: 'This request is already being processed and can no longer be edited.' });
       return respond(502, { error: 'Could not save your request. Please try again.' });

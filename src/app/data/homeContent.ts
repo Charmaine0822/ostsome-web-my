@@ -37,13 +37,8 @@ export const COMMUNITY_CARDS: { eyebrow: string; title: string; body: string; ic
   },
 ];
 
-// Community setup photos (4 tiles). Add real customer photos here when you have them.
-export const COMMUNITY_PHOTOS: { image: string; caption: string }[] = [
-  { image: '', caption: '' },
-  { image: '', caption: '' },
-  { image: '', caption: '' },
-  { image: '', caption: '' },
-];
+// Community setup photos are uploaded by customers and approved by you in
+// the "Setup Photos" Google Sheet (see scripts/setup-photos-apps-script.gs).
 
 // "Curious About What's Possible?" — guides. Set `url` when an article is
 // published; until then each card opens the matching category page.
