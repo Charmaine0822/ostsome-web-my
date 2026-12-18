@@ -100,7 +100,7 @@ function ClaimForm({ onViewClaims, onSubmitted }: { onViewClaims?: () => void; o
   );
 }
 
-function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?: () => void; existing?: WarrantyRegistration | null; onRegistered?: () => void }) {
+function RegisterForm({ onViewClaims, onRegistered }: { onViewClaims?: () => void; onRegistered?: () => void }) {
   const { user, shopifyToken } = useAuth();
   const [f, setF] = useState({ orderId: '', platform: 'Shopee', brand: 'Sennheiser', model: '', phone: '', orderDate: '' });
   const [file, setFile] = useState<File | null>(null);
@@ -129,20 +129,6 @@ function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?:
     setBusy(false);
   };
 
-  // The +3 months can be registered once per FOST member.
-  if (existing && !done) {
-    return (
-      <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-6">
-        <p className="flex items-center gap-2 font-bold text-black mb-2"><ShieldCheck size={18} className="text-[#F16C10]" /> Your +3 months extended warranty is already registered</p>
-        <p className="text-sm text-neutral-600 mb-4">
-          The FOST +3 months extended warranty can be registered once per member. You have registered it for <span className="font-semibold text-black">{existing.product}</span> (order {existing.orderId}).
-          Your other purchases still come with the standard warranty: 1 year, or 2 years for Satechi, counted from the order date.
-        </p>
-        <p className="text-sm text-neutral-600">If any product needs repair, choose “Warranty claim” above.</p>
-      </div>
-    );
-  }
-
   if (done) {
     const { reg, again } = done;
     const ok = reg.status === 'Approved';
@@ -163,7 +149,10 @@ function RegisterForm({ onViewClaims, existing, onRegistered }: { onViewClaims?:
           {ok ? 'Thank you for registering! A confirmation email is on its way (it may land in another folder). Need a repair later? Just choose “Warranty claim” here.'
               : 'Our team will verify your order and email you once your extended warranty is confirmed.'}
         </p>
-        <button onClick={onViewClaims} className="text-sm font-semibold text-[#F16C10] hover:underline">View my warranty</button>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <button onClick={onViewClaims} className="text-sm font-semibold text-[#F16C10] hover:underline">View my warranty</button>
+          <button onClick={() => { setDone(null); setFile(null); setF(p => ({ ...p, orderId: '', model: '', orderDate: '' })); }} className="text-sm font-semibold text-[#F16C10] hover:underline">Register another order</button>
+        </div>
       </div>
     );
   }
@@ -219,8 +208,6 @@ export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: Warranty
   }, [shopifyToken]);
   useEffect(loadRegs, [loadRegs]);
   const refresh = () => { loadRegs(); setListKey(k => k + 1); };
-  // A rejected registration does not use up the perk, so the member can register again.
-  const existing = regs?.find(r => r.status !== 'Rejected') ?? null;
 
   return (
     <section className="bg-white min-h-[70vh]">
@@ -259,7 +246,7 @@ export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: Warranty
         ) : (
           <>
             {tab === 'register'
-              ? (regs === null ? <p className="text-sm text-neutral-400">Loading…</p> : <RegisterForm onViewClaims={onViewClaims} existing={existing} onRegistered={refresh} />)
+              ? (regs === null ? <p className="text-sm text-neutral-400">Loading…</p> : <RegisterForm onViewClaims={onViewClaims} onRegistered={refresh} />)
               : <ClaimForm onViewClaims={onViewClaims} onSubmitted={refresh} />}
             <div className="border-t border-neutral-200 mt-10 pt-8">
               <MyWarranty key={listKey} />
