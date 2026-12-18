@@ -332,7 +332,7 @@ function ShippingStep({ onNext, onBack, info, setInfo }: {
           {field('First Name', 'firstName', 'text', 'Jane')}
           {field('Last Name', 'lastName', 'text', 'Tan')}
           <div className="sm:col-span-2">{field('Email Address', 'email', 'email', 'jane@example.com')}</div>
-          {field('Phone', 'phone', 'tel', '+65 9123 4567')}
+          {field('Phone', 'phone', 'tel', 'Phone number')}
           <div className="sm:col-span-2">{field('Address', 'address', 'text', 'Block 123, Tampines Street 11')}</div>
           {field('Unit / Floor', 'unit', 'text', '#04-21')}
           {field('City', 'city', 'text', 'Singapore')}

@@ -108,3 +108,27 @@ export const fmtDate = (ymd: string) => {
   const d = new Date(ymd.length === 10 ? ymd + 'T00:00:00' : ymd);
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
+
+// ── Form checks shown next to each field (red box + short message) ─────────
+export const inputCls = 'w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#F16C10] transition text-black bg-white';
+export const badCls = '!border-red-400 bg-red-50';
+export const fieldCls = (bad?: string) => `${inputCls} mt-1 font-normal ${bad ? badCls : ''}`;
+export const digitCount = (v: string) => (v.match(/\d/g) || []).length;
+
+export type ClaimFields = { orderId: string; name: string; phone: string; address: string; issue: string };
+export function checkClaim(f: ClaimFields): Record<string, string> {
+  const e: Record<string, string> = {};
+  if (!f.orderId.trim()) e.orderId = 'Please enter your Order ID.';
+  else if (f.orderId.trim().length < 2) e.orderId = 'Please enter a valid Order ID.';
+  if (f.name.trim().length < 2) e.name = 'Please enter your name.';
+  if (!f.phone.trim()) e.phone = 'Please enter your contact number.';
+  else if (digitCount(f.phone) < 6) e.phone = 'Please enter a valid contact number.';
+  if (f.address.trim().length < 5) e.address = f.address.trim() ? 'Please enter your full address.' : 'Please enter your address.';
+  if (f.issue.trim().length < 5) e.issue = f.issue.trim() ? 'Please tell us a little more about the issue.' : 'Please describe the issue.';
+  return e;
+}
+export const CHECK_FIELDS_MSG = 'Please check the fields highlighted in red.';
+// Brings the first red field into view after a failed submit.
+export function scrollToFirstError() {
+  setTimeout(() => document.querySelector('[data-check-form] .bg-red-50')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+}
