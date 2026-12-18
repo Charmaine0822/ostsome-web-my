@@ -1,5 +1,6 @@
 import { X, ShoppingBag, Minus, Plus, Trash2, ArrowRight, Loader2 } from 'lucide-react';
 import { useCart } from './CartContext';
+import { useAuth } from './AuthContext';
 import { getFostPrice, isFostExcluded } from '../data/pricing';
 import { useFlashSaleActive, getFlashPriceForItem } from '../data/flashSale';
 
@@ -9,6 +10,10 @@ export function CartDrawer() {
     goToShopifyCheckout, checkoutLoading, isFostMember, fostPriceEligible, fostSubtotal, fostSavings,
     pointsApplied, pointsLoading, pointsError, applyPoints, removePoints,
   } = useCart();
+  const { requestAuth } = useAuth();
+  // Guests see normal prices; show how much they'd save by signing up.
+  const guestFostSavings = isFostMember ? 0 : items.reduce(
+    (sum, it) => sum + (isFostExcluded(it.product.handle) ? 0 : (it.variantPrice - getFostPrice(it.variantPrice)) * it.qty), 0);
   const hasPointsItems = items.some(i => i.product.tags?.includes('points-eligible'));
   const flashSaleActive = useFlashSaleActive();
 
@@ -218,6 +223,19 @@ export function CartDrawer() {
                 <p className="text-[11px] text-neutral-400 mt-1.5">Orders paid with points don't earn new points.</p>
               </div>
             )}
+            {!isFostMember && guestFostSavings > 0 && (
+              <button
+                type="button"
+                onClick={() => requestAuth('signup')}
+                className="w-full my-3 flex items-center justify-between gap-3 rounded-xl bg-[#F16C10]/10 px-3.5 py-2.5 text-left hover:bg-[#F16C10]/15 transition"
+              >
+                <span className="text-[13px] leading-snug text-[#161616]">
+                  <span className="font-bold text-[#F16C10]">Sign up free and save RM {guestFostSavings.toFixed(2)}</span>
+                  <span className="block text-[11px] text-neutral-500">FOST friends get 5% off their first order.</span>
+                </span>
+                <ArrowRight size={16} className="text-[#F16C10] shrink-0" />
+              </button>
+            )}
             <p className="text-xs text-neutral-400 mb-4">
               {freeShipping
                 ? 'Free shipping to Peninsular Malaysia · East Malaysia RM15 · calculated at checkout'
@@ -226,7 +244,7 @@ export function CartDrawer() {
             <button
               onClick={handleCheckout}
               disabled={checkoutLoading}
-              className="w-full bg-[#F16C10] hover:bg-[#d65f0e] disabled:opacity-60 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition text-base"
+              className="w-full bg-[#F16C10] hover:bg-[#d65f0e] disabled:opacity-60 text-white font-bold py-4 rounded-full flex items-center justify-center gap-2 transition text-base"
             >
               {checkoutLoading ? (
                 <><Loader2 size={18} className="animate-spin" /> Taking you to checkout…</>

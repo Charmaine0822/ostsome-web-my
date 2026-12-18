@@ -10,6 +10,7 @@ import {
   WhyShopWithUs, NowOrNever, MeetTheBrands, ForBrands,
 } from './components/home/HomeSections';
 import { SiteFooter } from './components/SiteFooter';
+import { GuestFostBanner } from './components/GuestFostBanner';
 import { FRIDAY_PICK_HANDLES } from './data/homeContent';
 import { FostMembershipPage } from './components/FostMembershipPage';
 import { WarrantyPage } from './components/WarrantyPage';
@@ -379,6 +380,10 @@ function AppInner() {
           currentPage={page}
           currentNavCategory={selectedNavCategory}
         />
+      )}
+
+      {showHeader && ['products', 'nav-category', 'brand-detail', 'one-season-off', 'season-off-clearance'].includes(page) && (
+        <GuestFostBanner />
       )}
 
       {page === 'home' && (

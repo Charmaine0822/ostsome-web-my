@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, ShoppingCart, Star, Shield, Truck, RefreshCw, Check, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingCart, Star, Shield, Truck, RefreshCw, Check, X, Gift } from 'lucide-react';
 import type { Product } from '../data/products';
 import { getVariants, type ProductVariant } from '../data/productVariants';
 import { useCart } from './CartContext';
@@ -36,7 +36,7 @@ type ProductDetailProps = {
 const RUBYOUNG_SPIN_HANDLES = ['rubyoung-spin'];
 
 export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProps) {
-  const { user, fostPriceEligible } = useAuth();
+  const { user, fostPriceEligible, requestAuth } = useAuth();
   const isFostMember = Boolean(user);
   // Products listed in FOST_EXCLUDED_HANDLES (pricing.ts) never show FOST 5%.
   const fostEligible = !isFostExcluded(product.handle);
@@ -567,14 +567,16 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 py-4">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-sm text-neutral-500 hover:text-[#F16C10] transition-colors"
-        >
-          <ChevronLeft size={16} />
-          Back to Products
-        </button>
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-5 pb-4 md:pt-7 md:pb-6">
+        <nav className="flex items-center gap-1.5 text-[12.5px] text-neutral-500 min-w-0">
+          <button onClick={onBack} className="inline-flex items-center gap-1 hover:text-[#F16C10] transition-colors shrink-0">
+            <ChevronLeft size={15} /> Back
+          </button>
+          <span className="text-neutral-300">/</span>
+          <span className="shrink-0">{product.navCategory}</span>
+          <span className="text-neutral-300">/</span>
+          <span className="truncate text-[#161616]">{product.title}</span>
+        </nav>
       </div>
 
       {productVideo && (
@@ -592,16 +594,16 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-8 lg:gap-16 items-start">
 
           {/* Image Gallery */}
-          <div className="flex flex-col gap-4">
-            <div className="relative rounded-2xl overflow-hidden bg-neutral-50 border border-neutral-100 group" style={{ aspectRatio: '1 / 1' }}>
+          <div className="flex flex-col gap-3 lg:sticky lg:top-36">
+            <div className="relative rounded-3xl overflow-hidden bg-[#F6F2EC] group" style={{ aspectRatio: '1 / 1' }}>
               <img
                 src={allImages[activeImg] ?? product.images[0]}
                 alt={product.title}
-                className="w-full h-full object-contain p-8 transition-opacity duration-300"
+                className="w-full h-full object-contain p-8 md:p-12 transition-opacity duration-300"
                 onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80'; }}
               />
               {allImages.length > 1 && (
@@ -621,7 +623,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                 </>
               )}
               {hasDiscount && (
-                <div className="absolute top-4 left-4 bg-[#F16C10] text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                <div className="absolute top-4 left-4 bg-[#161616] text-white text-[11px] font-semibold px-3 py-1.5 rounded-full">
                   -{discountPct}% OFF
                 </div>
               )}
@@ -632,12 +634,12 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                   <button
                     key={i}
                     onClick={() => setActiveImg(i)}
-                    className={`shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${i === activeImg ? 'border-[#F16C10]' : 'border-neutral-200 hover:border-neutral-400'}`}
+                    className={`shrink-0 w-16 h-16 md:w-[72px] md:h-[72px] rounded-xl overflow-hidden border-2 transition-all ${i === activeImg ? 'border-[#161616]' : 'border-transparent hover:border-neutral-300'}`}
                   >
                     <img
                       src={img}
                       alt={`View ${i + 1}`}
-                      className="w-full h-full object-contain bg-neutral-50 p-1"
+                      className="w-full h-full object-contain bg-[#F6F2EC] p-1.5"
                       onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=80'; }}
                     />
                   </button>
@@ -648,12 +650,9 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
 
           {/* Product Info */}
           <div className="flex flex-col">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="text-xs font-bold text-[#F16C10] uppercase tracking-widest">{product.vendor}</span>
-              <span className="text-xs text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">{product.navCategory}</span>
-            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F16C10] mb-2">{product.vendor}</p>
 
-            <h1 className="text-2xl md:text-3xl font-bold text-black leading-tight mb-4">{product.title}</h1>
+            <h1 className="text-[26px] md:text-[34px] font-bold tracking-tight text-[#161616] leading-[1.15] mb-5">{product.title}</h1>
 
             {!variantsLoaded || shopifyFetchError ? (
               <p className="mb-2 text-sm text-neutral-600">{shopifyFetchError ? 'Price unavailable. Please refresh the page.' : 'Loading current price…'}</p>
@@ -706,27 +705,39 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
               </div>
             ) : (
               <div className="flex items-baseline gap-3 mb-1">
-                <span className="text-3xl font-bold text-black">RM {activePrice.toFixed(2)}</span>
+                <span className="text-[30px] font-bold tracking-tight text-[#161616]">RM {activePrice.toFixed(2)}</span>
                 {hasDiscount && (
                   <span className="text-lg text-neutral-400 line-through">RM {effectiveComparePrice!.toFixed(2)}</span>
                 )}
               </div>
             )}
-            {!isFostMember && memberPricing && (
-              <p className="text-xs text-[#F16C10] font-semibold mb-5">
-                FOST member price — join free to get 5% off your first order.
-              </p>
-            )}
-            {!(!isFostMember && memberPricing) && <div className="mb-5" />}
-
-            <p className="text-xs text-neutral-500 mb-6 bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
+            <p className="text-[12px] text-neutral-500 mt-1 mb-5">
               Or 3 payments of <strong className="text-black">RM {((showFlashPrice ? flashSalePrice! : showCampaignPrice ? (memberPricing ? getFostPrice(campaignDeal!.promo) : campaignDeal!.promo) : memberPricing ? getFostPrice(activePrice) : activePrice) / 3).toFixed(2)}</strong> with Atome. Taxes included.
             </p>
+
+            {!isFostMember && fostEligible && (
+              <button
+                type="button"
+                onClick={() => requestAuth('signup')}
+                className="group mb-6 flex w-full items-center gap-3 rounded-2xl bg-[#FDEBDD] px-4 py-3.5 text-left hover:bg-[#FBE1CC] transition-colors"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white">
+                  <Gift size={16} className="text-[#F16C10]" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[13.5px] font-bold text-[#161616]">Get an extra 5% off your first order</span>
+                  <span className="block text-[12px] text-neutral-600">Sign up free as a FOST friend, or <span onClick={e => { e.stopPropagation(); requestAuth('login'); }} className="font-semibold underline underline-offset-2 hover:text-[#F16C10]">log in</span> to see your price.</span>
+                </span>
+                <ChevronRight size={18} className="text-[#F16C10] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            )}
+
+            <div className="border-t border-neutral-200/70 mb-6" />
 
             {/* Option 1 */}
             {variants.length > 0 && option1Name && option1Name !== 'Title' && (
               <div className="mb-5">
-                <label className={`text-xs font-semibold uppercase tracking-wide block mb-2 ${validationError && !selectedOption1 ? 'text-red-500' : 'text-neutral-600'}`}>
+                <label className={`text-[12px] font-semibold uppercase tracking-[0.1em] block mb-2.5 ${validationError && !selectedOption1 ? 'text-red-500' : 'text-neutral-600'}`}>
                   {option1Name}
                   {selectedOption1 && (
                     <span className="text-black normal-case tracking-normal font-normal ml-1">: {selectedOption1}</span>
@@ -745,9 +756,9 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                           key={val}
                           onClick={() => handleOption1Select(val)}
                           title={available ? val : `${val} — Sold out`}
-                          className={`relative w-12 h-12 rounded-xl overflow-hidden border-2 transition-all ${
+                          className={`relative w-14 h-14 rounded-2xl overflow-hidden border-2 bg-[#F6F2EC] transition-all ${
                             selectedOption1 === val
-                              ? 'border-[#F16C10] scale-110'
+                              ? 'border-[#161616]'
                               : 'border-neutral-200 hover:border-neutral-400'
                           } ${!available ? 'opacity-40 grayscale' : ''}`}
                         >
@@ -776,10 +787,10 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                           key={val}
                           onClick={() => handleOption1Select(val)}
                           title={available ? undefined : `${val} — Sold out`}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
+                          className={`px-4 py-2 text-[13px] font-medium rounded-full border transition-all ${
                             selectedOption1 === val
-                              ? 'bg-black text-white border-black'
-                              : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400'
+                              ? 'bg-[#161616] text-white border-[#161616]'
+                              : 'bg-white text-[#161616] border-neutral-300 hover:border-[#161616]'
                           } ${!available ? 'opacity-40 line-through' : ''}`}
                         >
                           {val}
@@ -794,7 +805,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
             {/* Option 2 */}
             {option2Values.length > 0 && option2Name && (
               <div className="mb-5">
-                <label className={`text-xs font-semibold uppercase tracking-wide block mb-2 ${validationError && !selectedOption2 ? 'text-red-500' : 'text-neutral-600'}`}>
+                <label className={`text-[12px] font-semibold uppercase tracking-[0.1em] block mb-2.5 ${validationError && !selectedOption2 ? 'text-red-500' : 'text-neutral-600'}`}>
                   {option2Name}
                   {selectedOption2 && (
                     <span className="text-black normal-case tracking-normal font-normal ml-1">: {selectedOption2}</span>
@@ -816,9 +827,9 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                           key={val}
                           onClick={() => handleOption2Select(val)}
                           title={available ? val : `${val} — Sold out`}
-                          className={`relative w-12 h-12 rounded-xl overflow-hidden border-2 transition-all ${
+                          className={`relative w-14 h-14 rounded-2xl overflow-hidden border-2 bg-[#F6F2EC] transition-all ${
                             selectedOption2 === val
-                              ? 'border-[#F16C10] scale-110'
+                              ? 'border-[#161616]'
                               : 'border-neutral-200 hover:border-neutral-400'
                           } ${!available ? 'opacity-40 grayscale' : ''}`}
                         >
@@ -847,10 +858,10 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                           key={val}
                           onClick={() => setSelectedOption2(val)}
                           title={available ? undefined : `${val} — Sold out`}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
+                          className={`px-4 py-2 text-[13px] font-medium rounded-full border transition-all ${
                             selectedOption2 === val
-                              ? 'bg-black text-white border-black'
-                              : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400'
+                              ? 'bg-[#161616] text-white border-[#161616]'
+                              : 'bg-white text-[#161616] border-neutral-300 hover:border-[#161616]'
                           } ${!available ? 'opacity-40 line-through' : ''}`}
                         >
                           {val}
@@ -864,8 +875,8 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
 
             {/* Quantity */}
             <div className="mb-5">
-              <label className="text-xs font-semibold text-neutral-600 uppercase tracking-wide block mb-2">Quantity</label>
-              <div className="flex items-center border border-neutral-200 rounded-lg w-fit">
+              <label className="text-[12px] font-semibold text-neutral-600 uppercase tracking-[0.1em] block mb-2.5">Quantity</label>
+              <div className="flex items-center border border-neutral-300 rounded-full w-fit px-1">
                 <button onClick={() => setQty(Math.max(1, qty - 1))} className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-black transition text-xl font-light">−</button>
                 <span className="w-10 text-center text-sm font-semibold">{qty}</span>
                 <button onClick={() => setQty(qty + 1)} className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-black transition text-xl font-light">+</button>
@@ -881,59 +892,61 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
 
             <div className="flex flex-col gap-3 mb-8">
               {(!product.availableForSale || (selectedOption1 !== null && !selectedVariantAvailable)) ? (
-                <div className="w-full bg-neutral-100 text-neutral-400 font-bold py-4 rounded-xl flex items-center justify-center text-sm uppercase tracking-wide">
-                  Sold Out
+                <div className="w-full bg-neutral-100 text-neutral-500 font-semibold py-4 rounded-full flex items-center justify-center text-[15px]">
+                  Sold out
                 </div>
               ) : !variantsLoaded || shopifyFetchError ? (
-                <div className="w-full bg-neutral-100 text-neutral-500 py-4 rounded-xl text-center text-sm">
+                <div className="w-full bg-neutral-100 text-neutral-500 py-4 rounded-full text-center text-sm">
                   {shopifyFetchError ? 'Unable to load current product details. Please refresh.' : 'Loading product details…'}
                 </div>
               ) : (
                 <>
                   <button
                     onClick={handleAddToCart}
-                    className={`w-full font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all text-sm uppercase tracking-wide ${
+                    className={`w-full font-semibold py-4 rounded-full flex items-center justify-center gap-2 transition-all text-[15px] ${
                       addedToCart
                         ? 'bg-green-500 text-white'
                         : 'bg-[#F16C10] hover:bg-[#d9610e] text-white'
                     }`}
                   >
                     {addedToCart ? (
-                      <><Check size={18} /> Added to Cart</>
+                      <><Check size={18} /> Added to cart</>
                     ) : (
-                      <><ShoppingCart size={18} /> Add to Cart</>
+                      <><ShoppingCart size={18} /> Add to cart</>
                     )}
                   </button>
                   <button
                     onClick={handleBuyNow}
-                    className="w-full bg-black hover:bg-neutral-800 text-white font-bold py-4 rounded-full transition-colors text-sm uppercase tracking-wide"
+                    className="w-full bg-white border border-[#161616] text-[#161616] hover:bg-[#161616] hover:text-white font-semibold py-4 rounded-full transition-colors text-[15px]"
                   >
-                    Buy Now
+                    Buy now
                   </button>
                 </>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3 mb-8">
+            <div className="rounded-2xl border border-neutral-200/80 divide-y divide-neutral-200/80 mb-10">
               {[
-                { icon: Truck, label: 'Free shipping', sub: 'RM400+ · Peninsular Malaysia' },
-                { icon: Shield, label: 'Warranty', sub: product.vendor?.toLowerCase() === 'satechi' ? '2 years + 3 months extended' : '1 year + 3 months extended' },
+                { icon: Truck, label: 'Free shipping over RM400', sub: 'Peninsular Malaysia' },
+                { icon: Shield, label: product.vendor?.toLowerCase() === 'satechi' ? '2-year Malaysian warranty' : '1-year Malaysian warranty', sub: '+3 months extra for FOST friends, from order date' },
                 { icon: RefreshCw, label: 'Easy returns', sub: '30-day policy' },
               ].map(({ icon: Icon, label, sub }) => (
-                <div key={label} className="flex flex-col items-center text-center p-3 bg-neutral-50 rounded-xl">
-                  <Icon size={18} className="text-[#F16C10] mb-1.5" />
-                  <span className="text-xs font-semibold text-black">{label}</span>
-                  <span className="text-[10px] text-neutral-400 leading-tight">{sub}</span>
+                <div key={label} className="flex items-center gap-3.5 px-4 py-3.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F6F2EC]">
+                    <Icon size={16} className="text-[#F16C10]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13.5px] font-semibold text-[#161616]">{label}</span>
+                    <span className="block text-[12px] text-neutral-500">{sub}</span>
+                  </span>
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-neutral-100 mb-6" />
-
             <div>
-              <h2 className="text-sm font-bold text-black uppercase tracking-wide mb-4">About this product</h2>
+              <h2 className="text-[20px] font-bold tracking-tight text-[#161616] mb-4">About this product</h2>
               <div
-                className="text-sm text-neutral-600 leading-relaxed product-description"
+                className="text-[14.5px] text-neutral-700 leading-relaxed product-description"
                 dangerouslySetInnerHTML={{ __html: product.bodyHtml }}
               />
             </div>
@@ -945,7 +958,8 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
         .product-description ul { list-style: disc; padding-left: 1.25rem; margin: 0.75rem 0; }
         .product-description li { margin-bottom: 0.25rem; }
         .product-description p { margin-bottom: 0.75rem; }
-        .product-description h3 { font-weight: 700; margin: 1rem 0 0.5rem; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .product-description h3 { font-weight: 700; margin: 1.25rem 0 0.5rem; font-size: 1rem; color: #161616; }
+        .product-description img { border-radius: 16px; margin: 1rem 0; }
         .product-description strong { color: #111; font-weight: 600; }
       `}</style>
     </div>

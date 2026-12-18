@@ -4,6 +4,9 @@ import { useAuth } from '../AuthContext';
 import { Container, PillButton, SectionHeader, usePriceFor, rm } from './shared';
 import { useFostHour } from './HomeHero';
 
+// Blurred mood photos shown on Friday cards before the picks are set.
+const TEASER_PHOTOS = ['/home-featured/momentum-5.jpg', '/home-featured/looki-l1.jpg', '/home-featured/mac-mini.jpg'];
+
 type Props = {
   products: Product[]; // the Friday picks, in display order (first 3 are shown)
   onSelectProduct: (p: Product) => void;
@@ -33,17 +36,18 @@ export function FridayFinds({ products, onSelectProduct, onLogin, onJoin, onSeeA
             if (!p) {
               // No pick set yet: show a deliberate "coming soon" teaser instead of an empty box.
               return (
-                <div key={i} className="relative rounded-2xl overflow-hidden flex flex-col bg-gradient-to-br from-[#FBE3D0] via-[#F6EDE3] to-[#EFE6DB] border border-[#F16C10]/15">
-                  <div className="aspect-[4/3.6] relative flex flex-col items-center justify-center">
-                    <span className="absolute top-4 left-5 text-[40px] md:text-[48px] font-bold leading-none tracking-tight text-[#F16C10]/30 select-none">0{i + 1}</span>
+                <div key={i} className="relative rounded-2xl overflow-hidden flex flex-col bg-[#EFE8DF]">
+                  <div className="aspect-[4/3.6] relative overflow-hidden">
+                    <img src={TEASER_PHOTOS[i]} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover scale-125 blur-xl" />
+                    <div className="absolute inset-0 bg-[#F6F2EC]/35" />
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="h-12 w-12 rounded-full bg-white shadow-sm flex items-center justify-center">
-                        <Lock size={18} className="text-[#F16C10]" />
-                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-[12px] font-semibold text-[#161616] whitespace-nowrap">
+                        <Lock size={12} className="text-[#F16C10]" /> Sealed<span className="hidden sm:inline">&nbsp;till Fri 12pm</span>
+                      </span>
                     </div>
                   </div>
                   <div className="p-4 mt-auto">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">Revealed Friday · 12pm</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">{['Audio', 'Creator', 'Smart life'][i]}<span className="hidden sm:inline"> · Revealed Fri 12pm</span></p>
                     <p className="mt-1 text-[14px] font-bold leading-snug text-[#161616]">
                       {fostHour.live ? 'Dropping any moment' : `In ${Number(fostHour.days) > 0 ? `${Number(fostHour.days)}d ` : ''}${Number(fostHour.hours)}h ${Number(fostHour.mins)}m`}
                     </p>
@@ -51,7 +55,7 @@ export function FridayFinds({ products, onSelectProduct, onLogin, onJoin, onSeeA
                       <p className="mt-2 text-[12px] text-neutral-500">You're in. Check back at noon.</p>
                     ) : (
                       <button onClick={onJoin} className="mt-2 text-[12px] font-semibold text-[#F16C10] hover:underline">
-                        Sign up to get first dibs →
+                        Sign up<span className="hidden sm:inline"> to get first dibs</span> →
                       </button>
                     )}
                   </div>

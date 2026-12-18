@@ -109,7 +109,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Unknown count for a logged-in user (still loading) counts as eligible;
   // it corrects itself as soon as the count arrives.
-  const fostPriceEligible = !user || orderCount === null || orderCount === 0;
+  // Guests see the normal price (with a "Sign in for FOST price" hint);
+  // the FOST 5% price shows once they are logged in.
+  const fostPriceEligible = !!user && (orderCount === null || orderCount === 0);
 
   return (
     <AuthContext.Provider value={{ user, login, logout, shopifyToken, orderCount, fostPriceEligible, requestAuth }}>

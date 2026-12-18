@@ -97,6 +97,9 @@ export function useProducts() {
           // Exclude products with no real price set in Shopify (shows as
           // RM 0.00) — these are incomplete listings, not actual deals.
           .filter(p => p.price > 0)
+          // In-stock products first, sold-out ones last (keeps Shopify's
+          // order within each group). Applies to every product list.
+          .sort((a, b) => Number(!a.availableForSale) - Number(!b.availableForSale))
       );
     }
 

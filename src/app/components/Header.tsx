@@ -306,7 +306,12 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
                         <span className="text-[10px] text-neutral-400 line-through">RM {product.price.toFixed(2)}</span>
                       </div>
                     ) : (
-                      <span className="text-sm font-bold text-black shrink-0">RM {product.price.toFixed(2)}</span>
+                      <div className="flex flex-col items-end shrink-0">
+                        <span className="text-sm font-bold text-black">RM {product.price.toFixed(2)}</span>
+                        {!user && !isFostExcluded(product.handle) && (
+                          <span className="text-[10px] font-semibold text-[#F16C10]">5% off when you sign up</span>
+                        )}
+                      </div>
                     )}
                   </button>
                 ))}
