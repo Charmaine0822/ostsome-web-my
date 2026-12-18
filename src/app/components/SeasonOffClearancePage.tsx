@@ -84,7 +84,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                     </span>
                   </div>
                   <div className="p-3 md:p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{deal.label}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{product?.vendor ?? ""}</p>
                     <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title || deal.name}</h3>
                     {fostPriceEligible ? (
                       <>

@@ -336,11 +336,11 @@ export function NowOrNever({ onSelectProduct, onViewAll }: { onSelectProduct: (p
           {(deals.length ? deals : [null, null, null]).map((d, i) =>
             d ? (
               <button key={d.product.handle} onClick={() => onSelectProduct(d.product)} className="group text-left rounded-2xl bg-white overflow-hidden border border-black/5 hover:shadow-md transition-shadow">
-                <div className="aspect-[3/4] bg-[#F6F2EC] overflow-hidden">
+                <div className="aspect-[3/4] bg-white overflow-hidden">
                   {d.product.images[0] && <img src={d.product.images[0]} alt={d.deal.name} className="h-full w-full object-contain p-3 group-hover:scale-105 transition-transform duration-500" />}
                 </div>
                 <div className="p-3">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-neutral-500 truncate">{d.deal.label}</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-neutral-500 truncate">{d.product.vendor}</p>
                   <p className="mt-0.5 text-[12px] md:text-[13px] font-bold leading-snug text-[#161616] line-clamp-2">{d.deal.name}</p>
                   <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
                     <span className="text-[13px] font-bold text-[#F16C10]">{rm(fostPriceEligible ? getFostPrice(d.deal.promo) : d.deal.promo)}</span>
