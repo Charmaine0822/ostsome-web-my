@@ -244,7 +244,7 @@ export function YourVoice({ onSeeMore }: { onSeeMore: () => void }) {
 
 const GUIDE_IMAGES = { audio: hd505Img, desk: deskImg, wellness: '/home-featured/mask-glo.jpg' };
 
-export function GuidesSection({ onNavToCategory, onOpenCompare }: { onNavToCategory: (c: string) => void; onOpenCompare: () => void }) {
+export function GuidesSection({ onNavToCategory, onOpenCompare, onOpenSatechiGuide }: { onNavToCategory: (c: string) => void; onOpenCompare: () => void; onOpenSatechiGuide: () => void }) {
   return (
     <section className="bg-white py-14 md:py-20">
       <Container>
@@ -274,7 +274,7 @@ export function GuidesSection({ onNavToCategory, onOpenCompare }: { onNavToCateg
             return g.url ? (
               <a key={g.title} href={g.url} className={cls}>{inner}</a>
             ) : (
-              <button key={g.title} onClick={() => (g.compare ? onOpenCompare() : onNavToCategory(g.category))} className={cls}>{inner}</button>
+              <button key={g.title} onClick={() => (g.compare ? onOpenCompare() : g.guide === 'satechi' ? onOpenSatechiGuide() : onNavToCategory(g.category))} className={cls}>{inner}</button>
             );
           })}
         </div>

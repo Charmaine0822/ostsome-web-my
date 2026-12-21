@@ -68,10 +68,10 @@ export function GadgetComparePage({ onBack, onSelectProduct }: { onBack: () => v
     { label: 'Connection', get: s => s.connection },
     { label: 'Noise cancelling', get: s => (s.anc === false ? false : s.anc) },
     { label: 'Battery', get: s => (s.connection === 'Wired' ? 'No battery needed' : s.battery) },
-    { label: 'Transparency mode', get: s => yes(s.transparency) },
+    { label: 'Hear your surroundings', get: s => (s.type === 'open-ear' ? 'Always (open design)' : s.connection === 'Wired' ? false : yes(s.transparency)) },
     { label: 'Dolby Atmos / spatial', get: s => yes(s.spatial) },
-    { label: type === 'wired' ? 'Plug' : 'Hi-res Bluetooth', get: s => s.codec },
-    { label: 'Water resistance', get: s => s.water },
+    { label: type === 'wired' ? 'Plug' : 'Bluetooth codecs', get: s => s.codec },
+    { label: 'Water resistance', get: s => (s.connection === 'Wired' && !s.water ? false : s.water) },
     ...(type === 'wired' ? [{ label: 'Impedance', get: (s: HeadphoneSpec) => s.impedance } as Row] : []),
     { label: 'Warranty', get: (_s, p) => `${warrantyYears(p)} yr + 3 mo (FOST)` },
     { label: 'Best for', get: s => s.bestFor },
@@ -90,7 +90,7 @@ export function GadgetComparePage({ onBack, onSelectProduct }: { onBack: () => v
           <ChevronLeft size={15} /> Back
         </button>
 
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F16C10]">Gadget compare · Headphones</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F16C10]">Headphone compare</p>
         <h1 className="mt-2 text-[28px] md:text-[38px] font-bold tracking-tight text-[#161616] leading-tight">Which headphones are right for you?</h1>
         <p className="mt-2 text-[15px] text-neutral-600">Pick up to 3 and see the differences side by side.</p>
 
