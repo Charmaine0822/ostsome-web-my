@@ -244,14 +244,14 @@ export function YourVoice({ onSeeMore }: { onSeeMore: () => void }) {
 
 const GUIDE_IMAGES = { audio: hd505Img, desk: deskImg, wellness: '/home-featured/mask-glo.jpg' };
 
-export function GuidesSection({ onNavToCategory }: { onNavToCategory: (c: string) => void }) {
+export function GuidesSection({ onNavToCategory, onOpenCompare }: { onNavToCategory: (c: string) => void; onOpenCompare: () => void }) {
   return (
     <section className="bg-white py-14 md:py-20">
       <Container>
         <SectionHeader
           title="Curious About What's Possible?"
           subtitle="What's new, what's clever and what's actually worth your money. Straightforward guides to help you choose better."
-          action={<TextLink onClick={() => onNavToCategory(GUIDES[0].category)}>Explore the Latest Insights →</TextLink>}
+          action={<TextLink onClick={onOpenCompare}>Compare headphones →</TextLink>}
         />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-5">
           {GUIDES.map(g => {
@@ -265,7 +265,7 @@ export function GuidesSection({ onNavToCategory }: { onNavToCategory: (c: string
                   )}
                 </div>
                 <div className="p-5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">{g.tag} · {g.minutes} min read</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">{g.tag} · {g.compare ? 'Compare tool' : `${g.minutes} min read`}</p>
                   <p className="mt-1.5 text-[16px] font-bold leading-snug text-[#161616] group-hover:text-[#F16C10] transition-colors">{g.title}</p>
                 </div>
               </>
@@ -274,7 +274,7 @@ export function GuidesSection({ onNavToCategory }: { onNavToCategory: (c: string
             return g.url ? (
               <a key={g.title} href={g.url} className={cls}>{inner}</a>
             ) : (
-              <button key={g.title} onClick={() => onNavToCategory(g.category)} className={cls}>{inner}</button>
+              <button key={g.title} onClick={() => (g.compare ? onOpenCompare() : onNavToCategory(g.category))} className={cls}>{inner}</button>
             );
           })}
         </div>

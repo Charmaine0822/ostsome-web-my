@@ -42,8 +42,8 @@ export const COMMUNITY_CARDS: { eyebrow: string; title: string; body: string; ic
 
 // "Curious About What's Possible?" — guides. Set `url` when an article is
 // published; until then each card opens the matching category page.
-export const GUIDES: { tag: string; minutes: number; title: string; category: string; url?: string; image: 'audio' | 'desk' | 'wellness' }[] = [
-  { tag: 'Audio', minutes: 5, title: 'Which headphones are actually right for you?', category: 'Mobile Audio', image: 'audio' },
+export const GUIDES: { tag: string; minutes: number; title: string; category: string; url?: string; compare?: boolean; image: 'audio' | 'desk' | 'wellness' }[] = [
+  { tag: 'Audio', minutes: 3, title: 'Which headphones are actually right for you?', category: 'Mobile Audio', compare: true, image: 'audio' },
   { tag: 'Desk', minutes: 4, title: 'Does your Mac mini really need a hub?', category: 'Work Setup', image: 'desk' },
   { tag: 'Wellness', minutes: 6, title: 'Red light therapy, explained without the hype', category: 'Health and Beauty', image: 'wellness' },
 ];

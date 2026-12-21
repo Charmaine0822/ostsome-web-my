@@ -10,6 +10,7 @@ import {
   WhyShopWithUs, NowOrNever, MeetTheBrands, ForBrands,
 } from './components/home/HomeSections';
 import { SiteFooter } from './components/SiteFooter';
+import { GadgetComparePage } from './components/GadgetComparePage';
 import { GuestFostBanner } from './components/GuestFostBanner';
 import { FRIDAY_PICK_HANDLES } from './data/homeContent';
 import { FostMembershipPage } from './components/FostMembershipPage';
@@ -40,7 +41,7 @@ import type { Tab as AccountTab } from './components/AccountPage';
 import { useProducts } from './hooks/useProducts';
 import type { Product } from './data/products';
 
-type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'season-off-clearance' | 'fost-membership' | 'warranty' | 'points-products' | 'rewards' | 'study-mode' | 'travel-ready' | 'smart-home';
+type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'season-off-clearance' | 'fost-membership' | 'warranty' | 'points-products' | 'rewards' | 'study-mode' | 'travel-ready' | 'smart-home' | 'compare-headphones';
 
 // Everything needed to fully restore a screen — this is what gets stored in
 // browser history so the back/forward buttons can actually move between
@@ -78,6 +79,8 @@ function buildUrl(state: NavState): string {
       return '/clearance';
     case 'season-off-clearance':
       return '/now-or-never';
+    case 'compare-headphones':
+      return '/compare/headphones';
     case 'fost-membership':
       return '/fost';
     case 'warranty':
@@ -281,6 +284,8 @@ function AppInner() {
       goTo({ page: 'launch-exclusive' }, { replace: true, scroll: false });
     } else if (path === '/clearance') {
       goTo({ page: 'one-season-off' }, { replace: true, scroll: false });
+    } else if (path === '/compare/headphones') {
+      goTo({ page: 'compare-headphones' }, { replace: true, scroll: false });
     } else if (path === '/now-or-never' || path === '/season-off-clearance') {
       goTo({ page: 'season-off-clearance' }, { replace: true, scroll: false });
     } else if (path === '/fost') {
@@ -430,7 +435,7 @@ function AppInner() {
             onRewards={() => goTo({ page: 'rewards' })}
           />
           <YourVoice onSeeMore={() => goTo({ page: 'fost-membership' })} />
-          <GuidesSection onNavToCategory={handleNavToNavCategory} />
+          <GuidesSection onNavToCategory={handleNavToNavCategory} onOpenCompare={() => goTo({ page: 'compare-headphones' })} />
           <WhyShopWithUs onMore={() => goTo({ page: 'fost-membership' })} />
           <NowOrNever onSelectProduct={handleSelectProduct} onViewAll={handleNavToSeasonOffClearance} />
           <MeetTheBrands onSelectBrand={handleSelectBrand} onAllBrands={handleNavToBrands} />
@@ -464,6 +469,10 @@ function AppInner() {
           onBack={() => goTo({ page: 'brands' })}
           onSelectProduct={handleSelectProduct}
         />
+      )}
+
+      {page === 'compare-headphones' && (
+        <GadgetComparePage onBack={() => goTo({ page: 'home' })} onSelectProduct={handleSelectProduct} />
       )}
 
       {page === 'nav-category' && selectedNavCategory && (
