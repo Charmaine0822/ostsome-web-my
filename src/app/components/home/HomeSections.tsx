@@ -81,7 +81,7 @@ type EverydayTarget = { kind: 'category'; value: string } | { kind: 'product'; v
 
 const EVERYDAY = [
   { eyebrow: 'Quiet, wherever you go', quote: 'My commute is loud', image: '/home-featured/momentum-5.jpg', target: { kind: 'category', value: 'Mobile Audio' } as EverydayTarget },
-  { eyebrow: 'A desk that travels well', quote: 'I work from anywhere', image: '/home-featured/mac-mini.jpg', target: { kind: 'category', value: 'Work Setup' } as EverydayTarget },
+  { eyebrow: 'A desk that travels well', quote: 'I work from anywhere', image: '/home-featured/satechi-mac-mini-desk.jpg', target: { kind: 'category', value: 'Work Setup' } as EverydayTarget },
   { eyebrow: 'Recovery that fits your evening', quote: 'I need to unwind', image: '/home-featured/mask-glo.jpg', target: { kind: 'category', value: 'Health and Beauty' } as EverydayTarget },
   { eyebrow: 'Moments, captured hands-free', quote: 'I want to remember everything', image: '/home-featured/fost-looki-lifestyle.jpg', target: { kind: 'product', value: LOOKI } as EverydayTarget },
 ];
@@ -112,7 +112,6 @@ export function EverydayExtraordinary({ onNavToCategory, onSelectProduct, onExpl
             </button>
           ))}
         </div>
-        <p className="mt-4 text-[12px] text-neutral-500">FOST friends can save their matches and get a heads-up when something new fits.</p>
       </Container>
     </section>
   );

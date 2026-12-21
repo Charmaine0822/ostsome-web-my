@@ -1,4 +1,4 @@
-import { Search, ShoppingCart, ChevronLeft, ChevronRight, X, LogOut, Crown } from 'lucide-react';
+import { Search, ShoppingCart, ChevronDown, ChevronLeft, ChevronRight, X, LogOut, Crown } from 'lucide-react';
 import { useRef, useState } from 'react';
 import logoImg from '../../imports/logo_square.png';
 import type { Product } from '../data/products';
@@ -12,7 +12,7 @@ type HeaderProps = {
   onNavToHome?: () => void;
   onNavToBrands?: () => void;
   onNavToSeasonOffClearance?: () => void;
-  onNavToCategory?: (category: string) => void;
+  onNavToCategory?: (category: string, brand?: string | null) => void;
   onSelectProduct?: (product: Product) => void;
   onSearchNavigate?: (query: string) => void;
   onNavToLogin?: () => void;
@@ -31,6 +31,15 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
   const { products } = useProducts();
   const { user, logout, fostPriceEligible } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
+
+  // Brands in each menu category, for the dropdowns: [brand, product count].
+  const brandsByCategory: Record<string, [string, number][]> = {};
+  for (const p of products) {
+    const list = (brandsByCategory[p.navCategory] ??= []);
+    const row = list.find(r => r[0] === p.vendor);
+    if (row) row[1]++; else list.push([p.vendor, 1]);
+  }
+  for (const k of Object.keys(brandsByCategory)) brandsByCategory[k].sort((a, b) => a[0].localeCompare(b[0]));
 
   const searchResults = (() => {
     const trimmed = searchQuery.trim().toLowerCase();
@@ -63,7 +72,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
   };
 
   const navLinks = [
-    'Mobile Creator', 'Mobile Audio', 'Gaming', 'Smart Life', 'Health and Beauty', 'Travel & Carry', 'Work Setup',
+    'Mobile Audio', 'Gaming', 'Smart Life', 'Health and Beauty', 'Travel & Carry', 'Work Setup',
   ];
 
   function handleSelectProduct(product: Product) {
@@ -213,19 +222,49 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
           </button>
           <div
             ref={navRef}
-            className="flex items-center gap-5 md:gap-6 overflow-x-auto scrollbar-hide px-2 md:px-8 scroll-smooth"
+            className="flex items-center gap-5 md:gap-6 overflow-x-auto md:overflow-visible scrollbar-hide px-2 md:px-8 scroll-smooth"
           >
             <button onClick={onNavToHome} className={navItem(currentPage === 'home')}>Home</button>
             <button onClick={onNavToProducts} className={navItem(currentPage === 'products')}>All Products</button>
-            {navLinks.map(cat => (
-              <button
-                key={cat}
-                onClick={() => onNavToCategory?.(cat)}
-                className={navItem(currentPage === 'nav-category' && currentNavCategory === cat)}
-              >
-                {cat}
-              </button>
-            ))}
+            {navLinks.map(cat => {
+              const catBrands = brandsByCategory[cat] ?? [];
+              return (
+                <div key={cat} className="relative group/nav">
+                  <button
+                    onClick={() => onNavToCategory?.(cat)}
+                    className={`${navItem(currentPage === 'nav-category' && currentNavCategory === cat)} inline-flex items-center gap-1`}
+                    aria-haspopup={catBrands.length > 1 ? 'true' : undefined}
+                  >
+                    {cat}
+                    {catBrands.length > 1 && <ChevronDown size={13} className="hidden md:block text-neutral-400 group-hover/nav:rotate-180 transition-transform" />}
+                  </button>
+                  {/* Brand dropdown (desktop hover / keyboard focus). On phones the category page shows brand chips instead. */}
+                  {catBrands.length > 1 && (
+                    <div className="hidden md:group-hover/nav:block md:group-focus-within/nav:block absolute left-1/2 -translate-x-1/2 top-full z-50 pt-1">
+                      <div className="w-56 rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl">
+                        <button
+                          onClick={() => onNavToCategory?.(cat, null)}
+                          className="w-full rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-[#161616] hover:bg-[#F6F2EC]"
+                        >
+                          All {cat}
+                        </button>
+                        <div className="my-1 border-t border-neutral-100" />
+                        {catBrands.map(([brand, count]) => (
+                          <button
+                            key={brand}
+                            onClick={() => onNavToCategory?.(cat, brand)}
+                            className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] text-neutral-700 hover:bg-[#F6F2EC] hover:text-[#161616]"
+                          >
+                            <span>{brand}</span>
+                            <span className="text-[11px] text-neutral-400">{count}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             <button onClick={onNavToBrands} className={navItem(currentPage === 'brands' || currentPage === 'brand-detail')}>Brands</button>
             <button
               onClick={onNavToSeasonOffClearance}

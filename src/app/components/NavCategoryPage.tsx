@@ -4,7 +4,6 @@ import { useProducts } from '../hooks/useProducts';
 import type { Product } from '../data/products';
 
 const categoryMeta: Record<string, { description: string; emoji: string }> = {
-  'Mobile Creator': { description: 'Gimbals, cameras, mics & mounting gear for content creators on the move.', emoji: '🎥' },
   'Mobile Audio':   { description: 'Earbuds and headphones for music, calls and everything in between.', emoji: '🎧' },
   'Gaming':         { description: 'Controllers, keyboards and monitors built for serious players.', emoji: '🎮' },
   'Smart Life':     { description: 'Smartwatches and smart home devices that make life easier.', emoji: '⌚' },
@@ -15,13 +14,18 @@ const categoryMeta: Record<string, { description: string; emoji: string }> = {
 
 type NavCategoryPageProps = {
   category: string;
+  brand?: string | null;
+  onBrandChange?: (brand: string | null) => void;
   onBack: () => void;
   onSelectProduct: (product: Product) => void;
 };
 
-export function NavCategoryPage({ category, onBack, onSelectProduct }: NavCategoryPageProps) {
+export function NavCategoryPage({ category, brand = null, onBrandChange, onBack, onSelectProduct }: NavCategoryPageProps) {
   const { products, loading } = useProducts();
-  const categoryProducts = products.filter(p => p.navCategory === category);
+  const inCategory = products.filter(p => p.navCategory === category);
+  const brands = [...new Set(inCategory.map(p => p.vendor))].sort((a, b) => a.localeCompare(b));
+  const activeBrand = brand && brands.some(b => b.toLowerCase() === brand.toLowerCase()) ? brands.find(b => b.toLowerCase() === brand.toLowerCase())! : null;
+  const categoryProducts = activeBrand ? inCategory.filter(p => p.vendor === activeBrand) : inCategory;
   const meta = categoryMeta[category];
 
   return (
@@ -42,6 +46,28 @@ export function NavCategoryPage({ category, onBack, onSelectProduct }: NavCatego
           {meta && <p className="text-sm text-neutral-500 max-w-lg">{meta.description}</p>}
           <p className="text-xs text-neutral-400 mt-1">{loading ? 'Loading…' : `${categoryProducts.length} products`}</p>
         </div>
+
+        {brands.length > 1 && (
+          <div className="flex flex-wrap gap-2 mb-6">
+            {[null, ...brands].map(b => {
+              const active = (b ?? null) === activeBrand;
+              return (
+                <button
+                  key={b ?? 'all'}
+                  onClick={() => onBrandChange?.(b)}
+                  className={`rounded-full px-4 py-1.5 text-[13px] border transition-colors ${
+                    active ? 'bg-[#161616] text-white border-[#161616]' : 'bg-white text-[#161616] border-neutral-300 hover:border-[#161616]'
+                  }`}
+                >
+                  {b ?? 'All brands'}
+                  <span className={`ml-1.5 text-[11px] ${active ? 'text-white/60' : 'text-neutral-400'}`}>
+                    {b ? inCategory.filter(p => p.vendor === b).length : inCategory.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="border-t border-neutral-100 mb-8" />
 

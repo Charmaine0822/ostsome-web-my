@@ -108,6 +108,8 @@ function AppInner() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [selectedNavCategory, setSelectedNavCategory] = useState<string | null>(null);
+  // Optional brand filter inside a category page (from the menu dropdown or the brand chips).
+  const [selectedNavBrand, setSelectedNavBrand] = useState<string | null>(null);
   const [initialSearch, setInitialSearch] = useState<string>('');
   const [accountTab, setAccountTab] = useState<AccountTab>('orders');
 
@@ -265,8 +267,15 @@ function AppInner() {
     } else if (categoryMatch) {
       {
         const cat = decodeURIComponent(categoryMatch[1]);
-        // Old links to the renamed category still work.
-        goTo({ page: 'nav-category', navCategory: cat === 'Desk Setup' ? 'Work Setup' : cat }, { replace: true, scroll: false });
+        // Old links to renamed/removed categories still work.
+        const renamed: Record<string, string> = { 'Desk Setup': 'Work Setup', 'Mobile Creator': 'Smart Life' };
+        const brandParam = search.get('brand');
+        if (brandParam) setSelectedNavBrand(brandParam);
+        goTo({ page: 'nav-category', navCategory: renamed[cat] ?? cat }, { replace: true, scroll: false });
+        if (brandParam) {
+          // keep ?brand= in the address (this effect runs again once products load)
+          try { window.history.replaceState(window.history.state, '', `/category/${encodeURIComponent(renamed[cat] ?? cat)}?brand=${encodeURIComponent(brandParam)}`); } catch { /* ignore */ }
+        }
       }
     } else if (path === '/launch') {
       goTo({ page: 'launch-exclusive' }, { replace: true, scroll: false });
@@ -306,8 +315,12 @@ function AppInner() {
     goTo({ page: 'brand-detail', brand });
   };
 
-  const handleNavToNavCategory = (category: string) => {
+  const handleNavToNavCategory = (category: string, brand: string | null = null) => {
+    setSelectedNavBrand(brand);
     goTo({ page: 'nav-category', navCategory: category });
+    if (brand) {
+      try { window.history.replaceState(window.history.state, '', `/category/${encodeURIComponent(category)}?brand=${encodeURIComponent(brand)}`); } catch { /* ignore */ }
+    }
   };
 
   const handleNavToLifestylePage = (lifestylePage: 'study-mode' | 'travel-ready' | 'smart-home') => {
@@ -456,6 +469,8 @@ function AppInner() {
       {page === 'nav-category' && selectedNavCategory && (
         <NavCategoryPage
           category={selectedNavCategory}
+          brand={selectedNavBrand}
+          onBrandChange={b => handleNavToNavCategory(selectedNavCategory, b)}
           onBack={() => goTo({ page: 'home' })}
           onSelectProduct={handleSelectProduct}
         />
