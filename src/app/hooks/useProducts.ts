@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { fetchAllProducts } from '../data/shopify';
 import type { ShopifyProduct } from '../data/shopify';
 import type { Product } from '../data/products';
+import { parseConditionTitle } from '../data/productCondition';
 
 // ─── MODULE-LEVEL CACHE ───────────────────────────────────────────────────────
 // Products are fetched once and cached for the lifetime of the app session
@@ -34,7 +35,7 @@ function mapNavCategory(vendor: string, productType: string): string {
   if (v.includes('therabody')) return 'Health and Beauty';
   if (v.includes('cleer')) return 'Mobile Audio';
   if (t.includes('gaming') || t.includes('controller') || v.includes('turtle beach') || v.includes('roccat') || v.includes('skullcandy') && t.includes('gaming')) return 'Gaming';
-  if (t.includes('audio') || t.includes('headphone') || t.includes('earphone') || t.includes('speaker') || t.includes('earbud') || v.includes('sennheiser') || v.includes('skullcandy')) return 'Mobile Audio';
+  if (t.includes('audio') || t.includes('headphone') || t.includes('earphone') || t.includes('speaker') || t.includes('earbud') || v.includes('sennheiser') || v.includes('skullcandy') || v === 'buttons') return 'Mobile Audio';
   if (t.includes('camera') || t.includes('gimbal') || t.includes('stabilizer') || v.includes('hohem') || v.includes('insta360') || v.includes('obsbot')) return 'Smart Life'; // Mobile Creator menu removed
   if (t.includes('watch') || t.includes('fitness') || t.includes('wellness') || v.includes('kospet')) return 'Health and Beauty';
   if (t.includes('travel') || t.includes('carry') || t.includes('mount') || t.includes('backpack') || t.includes('duffle') || t.includes('bag') || v.includes('matador') || v.includes('peak design') || v.includes('sp connect')) return 'Travel & Carry';
@@ -62,9 +63,12 @@ export function mapShopifyProduct(p: ShopifyProduct): Product {
   const priceMin = variantPrices.length ? Math.min(...variantPrices) : undefined;
   const priceMax = variantPrices.length ? Math.max(...variantPrices) : undefined;
 
+  const cond = parseConditionTitle(p.title);
   return {
     handle: p.handle,
-    title: p.title,
+    title: cond.title,
+    condition: cond.condition,
+    warrantyDays: cond.warrantyDays,
     vendor: p.vendor,
     type: p.productType,
     category: mapCategory(p.productType),

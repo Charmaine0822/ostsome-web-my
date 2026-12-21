@@ -14,6 +14,10 @@ export type Product = {
   // Lowest / highest price across in-stock variants (live Shopify data only).
   priceMin?: number;
   priceMax?: number;
+  // Now or Never items: condition + warranty days, parsed from the Shopify
+  // title tag (see productCondition.ts). Undefined for normal products.
+  condition?: 'demo' | 'box-damaged' | 'clearance' | null;
+  warrantyDays?: number | null;
 };
 
 export const CATEGORIES = [

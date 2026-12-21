@@ -4,7 +4,7 @@ import type { Product } from '../../data/products';
 import { useProducts } from '../../hooks/useProducts';
 import { useAuth } from '../AuthContext';
 import { getFostPrice } from '../../data/pricing';
-import { getCampaignDeal, CLEARANCE_FEATURED_HANDLES } from '../../data/campaignDeals';
+import { SEASON_OFF_CLEARANCE_DEALS } from '../../data/seasonOffClearance';
 import { useApprovedSetupPhotos, SetupPhotoTile, ShareSetupTile, SetupUploadModal } from './SetupPhotos';
 import { COMMUNITY_CARDS, GUIDES, WHY_OSTSOME, ALSO_AT_OSTSOME, waLink } from '../../data/homeContent';
 import { Container, Eyebrow, PillButton, SectionHeader, TextLink, PlaceholderTile, rm } from './shared';
@@ -306,16 +306,18 @@ export function WhyShopWithUs({ onMore }: { onMore: () => void }) {
   );
 }
 
-/* ─── Now or Never (clearance) ───────────────────────────────────────── */
+/* ─── Now or Never ───────────────────────────────────────── */
 
 export function NowOrNever({ onSelectProduct, onViewAll }: { onSelectProduct: (p: Product) => void; onViewAll: () => void }) {
   const { products } = useProducts();
   const { fostPriceEligible } = useAuth();
-  const deals = CLEARANCE_FEATURED_HANDLES.map(h => {
-    const deal = getCampaignDeal(h);
-    const product = findBy(products, h);
-    return deal && product ? { deal, product } : null;
-  }).filter(Boolean).slice(0, 3) as { deal: NonNullable<ReturnType<typeof getCampaignDeal>>; product: Product }[];
+  // Same products as the "Now or Never" menu page (seasonOffClearance.ts),
+  // in-stock first, with live Shopify prices.
+  const deals = SEASON_OFF_CLEARANCE_DEALS
+    .map(deal => ({ deal, product: findBy(products, deal.handle) }))
+    .filter((d): d is { deal: typeof SEASON_OFF_CLEARANCE_DEALS[number]; product: Product } => Boolean(d.product))
+    .sort((a, b) => Number(!a.product.availableForSale) - Number(!b.product.availableForSale))
+    .slice(0, 3);
 
   return (
     <section className="bg-[#EFE8DF] py-14 md:py-20">
@@ -335,13 +337,13 @@ export function NowOrNever({ onSelectProduct, onViewAll }: { onSelectProduct: (p
             d ? (
               <button key={d.product.handle} onClick={() => onSelectProduct(d.product)} className="group text-left rounded-2xl bg-white overflow-hidden border border-black/5 hover:shadow-md transition-shadow">
                 <div className="aspect-[3/4] bg-white overflow-hidden">
-                  {d.product.images[0] && <img src={d.product.images[0]} alt={d.deal.name} className="h-full w-full object-contain p-3 group-hover:scale-105 transition-transform duration-500" />}
+                  {d.product.images[0] && <img src={d.product.images[0]} alt={d.product.title} className="h-full w-full object-contain p-3 group-hover:scale-105 transition-transform duration-500" />}
                 </div>
                 <div className="p-3">
                   <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-neutral-500 truncate">{d.product.vendor}</p>
-                  <p className="mt-0.5 text-[12px] md:text-[13px] font-bold leading-snug text-[#161616] line-clamp-2">{d.deal.name}</p>
+                  <p className="mt-0.5 text-[12px] md:text-[13px] font-bold leading-snug text-[#161616] line-clamp-2">{d.product.title}</p>
                   <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-                    <span className="text-[13px] font-bold text-[#F16C10]">{rm(fostPriceEligible ? getFostPrice(d.deal.promo) : d.deal.promo)}</span>
+                    <span className="text-[13px] font-bold text-[#F16C10]">{rm(fostPriceEligible ? getFostPrice(d.product.priceMin ?? d.deal.promo) : (d.product.priceMin ?? d.deal.promo))}</span>
                     <span className="text-[10px] text-neutral-400 line-through">{rm(d.deal.srp)}</span>
                   </div>
                 </div>

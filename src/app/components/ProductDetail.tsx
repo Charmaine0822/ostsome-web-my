@@ -4,6 +4,7 @@ import type { Product } from '../data/products';
 import { getVariants, type ProductVariant } from '../data/productVariants';
 import { useCart } from './CartContext';
 import { warrantyYears } from '../data/warrantyCoverage';
+import { CONDITION_NOTE } from '../data/productCondition';
 import { useAuth } from './AuthContext';
 import { fetchProductByHandle } from '../data/shopify';
 import { getFostPrice, isFostExcluded } from '../data/pricing';
@@ -678,7 +679,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
               <div className="mb-1">
                 <div className="mb-1.5">
                   <span className="text-[10px] font-bold text-white bg-[#F16C10] px-2 py-0.5 rounded-full uppercase tracking-wide">
-                    {campaignDeal!.label === 'Launch Exclusive' ? 'Early Bird' : 'Clearance'}
+                    {campaignDeal!.label === 'Launch Exclusive' ? 'Early Bird' : 'Now or Never'}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-3">
@@ -710,6 +711,14 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
                 {hasDiscount && (
                   <span className="text-lg text-neutral-400 line-through">RM {effectiveComparePrice!.toFixed(2)}</span>
                 )}
+              </div>
+            )}
+            {product.condition && (
+              <div className="mt-3 mb-1 flex items-start gap-3 rounded-2xl border border-neutral-200 bg-[#F6F2EC] px-4 py-3">
+                <span className="mt-0.5 rounded-full bg-[#161616] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shrink-0">Now or Never</span>
+                <p className="text-[12.5px] leading-relaxed text-neutral-700">
+                  {CONDITION_NOTE[product.condition]} Comes with a {product.warrantyDays ?? 7}-day warranty. Limited stock.
+                </p>
               </div>
             )}
             <p className="text-[12px] text-neutral-500 mt-1 mb-5">
@@ -929,7 +938,9 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
             <div className="rounded-2xl border border-neutral-200/80 divide-y divide-neutral-200/80 mb-10">
               {[
                 { icon: Truck, label: 'Free shipping over RM400', sub: 'Peninsular Malaysia' },
-                { icon: Shield, label: `${warrantyYears(product)}-year Malaysia warranty`, sub: '+3 months extra for FOST friends, from order date' },
+                product.condition
+                  ? { icon: Shield, label: `${product.warrantyDays ?? 7}-day warranty`, sub: 'For Now or Never items, from order date' }
+                  : { icon: Shield, label: `${warrantyYears(product)}-year Malaysia warranty`, sub: '+3 months extra for FOST friends, from order date' },
               ].map(({ icon: Icon, label, sub }) => (
                 <div key={label} className="flex items-center gap-3.5 px-4 py-3.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F6F2EC]">

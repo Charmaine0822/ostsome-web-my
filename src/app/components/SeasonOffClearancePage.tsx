@@ -37,13 +37,13 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
 
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <span className="text-3xl">🏷️</span>
-            <h2 className="text-[26px] md:text-4xl font-bold text-black uppercase">Season Off Clearance</h2>
+            <span className="text-3xl">⏳</span>
+            <h2 className="text-[26px] md:text-4xl font-bold text-black uppercase">Now or Never</h2>
           </div>
-          <p className="text-sm text-neutral-500 max-w-lg">Box damaged, demo &amp; clearance units at special prices. 7 days warranty, limited stock.</p>
+          <p className="text-sm text-neutral-500 max-w-lg">The last few pieces our friends loved most, at special prices. Once they find new homes, they won't be coming back.</p>
           <p className="text-xs text-neutral-400 mt-1">
             {loading ? 'Loading…' : `${deals.length} product${deals.length !== 1 ? 's' : ''}`}
-            {' · '}While stocks last. All prices include SST.
+            {' · '}Limited stock · 7-day warranty · All prices include SST.
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                   <div className="relative aspect-square bg-neutral-50 overflow-hidden">
                     <img
                       src={product.images?.[0]}
-                      alt={product.title || deal.name}
+                      alt={product.title}
                       className="w-full h-full object-contain p-4 group-hover:scale-105 transition duration-500"
                     />
                     <span className="absolute top-2 left-2 bg-[#F16C10] text-white text-[10px] font-bold px-2 py-1 rounded-full">
@@ -85,7 +85,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                   </div>
                   <div className="p-3 md:p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{product?.vendor ?? ""}</p>
-                    <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title || deal.name}</h3>
+                    <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title}</h3>
                     {fostPriceEligible ? (
                       <>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -120,7 +120,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
           <div className="text-center py-24">
             <p className="text-4xl mb-4">🏷️</p>
             <p className="text-lg font-semibold text-black mb-2">Coming soon</p>
-            <p className="text-sm text-neutral-500">Season off clearance deals are on the way. Check back shortly.</p>
+            <p className="text-sm text-neutral-500">New finds are on the way. Check back shortly.</p>
           </div>
         )}
       </div>

@@ -77,7 +77,7 @@ function buildUrl(state: NavState): string {
     case 'one-season-off':
       return '/clearance';
     case 'season-off-clearance':
-      return '/season-off-clearance';
+      return '/now-or-never';
     case 'fost-membership':
       return '/fost';
     case 'warranty':
@@ -281,7 +281,7 @@ function AppInner() {
       goTo({ page: 'launch-exclusive' }, { replace: true, scroll: false });
     } else if (path === '/clearance') {
       goTo({ page: 'one-season-off' }, { replace: true, scroll: false });
-    } else if (path === '/season-off-clearance') {
+    } else if (path === '/now-or-never' || path === '/season-off-clearance') {
       goTo({ page: 'season-off-clearance' }, { replace: true, scroll: false });
     } else if (path === '/fost') {
       goTo({ page: 'fost-membership' }, { replace: true, scroll: false });
@@ -432,7 +432,7 @@ function AppInner() {
           <YourVoice onSeeMore={() => goTo({ page: 'fost-membership' })} />
           <GuidesSection onNavToCategory={handleNavToNavCategory} />
           <WhyShopWithUs onMore={() => goTo({ page: 'fost-membership' })} />
-          <NowOrNever onSelectProduct={handleSelectProduct} onViewAll={() => goTo({ page: 'one-season-off' })} />
+          <NowOrNever onSelectProduct={handleSelectProduct} onViewAll={handleNavToSeasonOffClearance} />
           <MeetTheBrands onSelectBrand={handleSelectBrand} onAllBrands={handleNavToBrands} />
           <ForBrands />
         </main>
