@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import logoImg from '../../imports/logo_square.png';
 import { waLink } from '../data/homeContent';
+import { TWO_YEAR_SENNHEISER_LIST } from '../data/warrantyCoverage';
 
 // Site-wide footer (shown on every page except checkout/admin).
 // The Warranty and Return policy pop-ups used to live in ContactAndTrust.
@@ -86,7 +87,7 @@ export function SiteFooter({ onNavToWarranty, onNavToFost, onNavToRewards, onNav
             {activePolicy === 'warranty' ? (
               <div className="space-y-4 text-sm leading-relaxed pr-2">
                 <h2 id="policy-title" className="text-xl font-bold text-black pr-10">Warranty Policy</h2>
-                <p>All products come with a <strong>1-year warranty</strong>, except <strong>Satechi products, which come with a 2-year warranty</strong>. FOST members get an additional <strong>3 months extended warranty</strong> on all brands (1 year + 3 months; Satechi 2 years + 3 months). Warranty is counted from the <strong>order date</strong>.</p>
+                <p>All products come with a <strong>1-year warranty</strong>, except <strong>Satechi products</strong> and these <strong>Sennheiser models</strong>, which come with a <strong>2-year warranty</strong>: {TWO_YEAR_SENNHEISER_LIST}. FOST members get an additional <strong>3 months extended warranty</strong> on all brands (1 year + 3 months; 2-year products 2 years + 3 months). Warranty is counted from the <strong>order date</strong>.</p>
                 <p>Please <a className="font-semibold text-[#F16C10] underline" target="_blank" rel="noopener noreferrer" href={waLink('Hi, I would like to enquire about a warranty claim.')}>contact us via WhatsApp</a> before sending or bringing in an item for a warranty claim.</p>
                 <h3 className="font-bold text-black">Warranty Method (Please choose one)</h3>
                 <ol className="list-decimal pl-5 space-y-2"><li><strong>Self-delivery via courier</strong> — Shipping fees to be borne by buyer.</li><li><strong>Walk-in to our office</strong> — Monday–Friday, 9:30 AM–4:00 PM (except public holidays).</li></ol>

@@ -243,7 +243,7 @@ export function WarrantyPage({ onBack, onJoin, onLogin, onViewClaims }: Warranty
             <Crown className="text-[#F16C10]" size={14} />
             <span className="text-[#F16C10] font-semibold text-xs uppercase tracking-wider">FOST members · +3 months on all brands</span>
           </div>
-          <p className="text-neutral-600 text-sm leading-relaxed">1 year warranty (Satechi: 2 years), counted from your order date. FOST members who register within {REGISTER_WITHIN_DAYS} days of ordering get an extra 3 months.</p>
+          <p className="text-neutral-600 text-sm leading-relaxed">1 year warranty (Satechi and selected Sennheiser models: 2 years), counted from your order date. FOST members who register within {REGISTER_WITHIN_DAYS} days of ordering get an extra 3 months.</p>
         </div>
 
         <div className="flex gap-1 bg-neutral-100 p-1 rounded-2xl mb-3">

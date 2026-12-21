@@ -3,7 +3,6 @@ import { ArrowRight, ImageIcon } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { useProducts } from '../../hooks/useProducts';
 import { useAuth } from '../AuthContext';
-import { MTW5_HANDLE } from '../../data/homeFeatured';
 import { getFostPrice } from '../../data/pricing';
 import { getCampaignDeal, CLEARANCE_FEATURED_HANDLES } from '../../data/campaignDeals';
 import { useApprovedSetupPhotos, SetupPhotoTile, ShareSetupTile, SetupUploadModal } from './SetupPhotos';
@@ -17,7 +16,6 @@ import skullcandyImg from '../../../imports/skullcandy crusher wireless.jpg';
 import hd505Img from '../../../imports/Sennheiser HD 505 Copper Edition Audiophile Headphones.webp';
 import deskImg from '../../../imports/desk_setup_figma.png';
 
-const MASK_GLO = 'therabody-theraface-mask-glo-cordless-led-skincare-mask-with-relaxing-massage';
 const LOOKI = 'looki-l1';
 
 const findBy = (products: Product[], handle: string) => products.find(p => p.handle === handle);
@@ -25,9 +23,9 @@ const findBy = (products: Product[], handle: string) => products.find(p => p.han
 /* ─── Things You'll Love ─────────────────────────────────────────────── */
 
 const LOVE_PICKS = [
-  { handle: MTW5_HANDLE, vendorFallback: 'Sennheiser', name: 'MOMENTUM True Wireless 5', line: 'Premium sound, for people who notice details.', image: '/home-featured/fost-mtw5-lifestyle.jpg' },
-  { handle: LOOKI, vendorFallback: 'Looki', name: 'Looki L1', line: "Capture moments you'd miss, hands-free.", image: '/home-featured/looki-l1.jpg' },
-  { handle: MASK_GLO, vendorFallback: 'Therabody', name: 'TheraFace Mask Glo', line: 'At-home light therapy for your wind-down.', image: '/home-featured/mask-glo.jpg' },
+  { handle: 'sennheiser-momentum-5-wireless-noise-canceling-headphones', vendorFallback: 'Sennheiser', name: 'MOMENTUM 5 Wireless', line: 'Rich, detailed sound and up to 57 hours of battery.', image: '/home-featured/momentum-5-purple.jpg', imagePosition: 'center' },
+  { handle: LOOKI, vendorFallback: 'Looki', name: 'Looki L1', line: "Capture moments you'd miss, hands-free.", image: '/home-featured/looki-l1.jpg', imagePosition: 'center' },
+  { handle: 'therabody-theraface-neck-chest-led', vendorFallback: 'Therabody', name: 'TheraFace Neck & Chest LED', line: 'A 9-minute LED routine for your neck and chest.', image: '/home-featured/theraface-neck-chest.jpg', imagePosition: 'center 25%' },
 ];
 
 export function ThingsYoullLove({ onSelectProduct, onDiscover }: { onSelectProduct: (p: Product) => void; onDiscover: () => void }) {
@@ -54,6 +52,7 @@ export function ThingsYoullLove({ onSelectProduct, onDiscover }: { onSelectProdu
                     src={pick.image}
                     alt={pick.name}
                     className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    style={{ objectPosition: pick.imagePosition }}
                     onError={e => { if (product?.images[0]) e.currentTarget.src = product.images[0]; }}
                   />
                 </div>
@@ -82,7 +81,7 @@ type EverydayTarget = { kind: 'category'; value: string } | { kind: 'product'; v
 
 const EVERYDAY = [
   { eyebrow: 'Quiet, wherever you go', quote: 'My commute is loud', image: '/home-featured/momentum-5.jpg', target: { kind: 'category', value: 'Mobile Audio' } as EverydayTarget },
-  { eyebrow: 'A desk that travels well', quote: 'I work from anywhere', image: '/home-featured/mac-mini.jpg', target: { kind: 'category', value: 'Desk Setup' } as EverydayTarget },
+  { eyebrow: 'A desk that travels well', quote: 'I work from anywhere', image: '/home-featured/mac-mini.jpg', target: { kind: 'category', value: 'Work Setup' } as EverydayTarget },
   { eyebrow: 'Recovery that fits your evening', quote: 'I need to unwind', image: '/home-featured/mask-glo.jpg', target: { kind: 'category', value: 'Health and Beauty' } as EverydayTarget },
   { eyebrow: 'Moments, captured hands-free', quote: 'I want to remember everything', image: '/home-featured/fost-looki-lifestyle.jpg', target: { kind: 'product', value: LOOKI } as EverydayTarget },
 ];
@@ -125,7 +124,7 @@ export function FostCommunity({ onJoin, onLogin, onLearnMore, onRewards }: { onJ
   const { user } = useAuth();
   const [email, setEmail] = useState('');
   const perks = [
-    { eyebrow: 'Extra peace of mind', title: '+3 months warranty, on us', body: '1 year + 3 months on all brands (Satechi 2 years + 3 months), from order date. Just scan the QR card in your parcel.' },
+    { eyebrow: 'Extra peace of mind', title: '+3 months warranty, on us', body: '1 year + 3 months on all brands (Satechi and selected Sennheiser models 2 years + 3 months), from order date. Just scan the QR card in your parcel.' },
     { eyebrow: 'Points that turn into gear', title: 'Every RM1 you spend = 1 point', body: 'Use them on selected friends-only products: every 10 points = RM1 off.' },
     { eyebrow: 'Good things are better shared', title: 'Bring a friend: RM30 for you, RM30 for them', body: 'Share your personal code. When your friend joins, you both get RM30 to spend.' },
   ];

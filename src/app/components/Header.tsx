@@ -63,7 +63,7 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
   };
 
   const navLinks = [
-    'Mobile Creator', 'Mobile Audio', 'Gaming', 'Smart Life', 'Health and Beauty', 'Travel & Carry', 'Desk Setup',
+    'Mobile Creator', 'Mobile Audio', 'Gaming', 'Smart Life', 'Health and Beauty', 'Travel & Carry', 'Work Setup',
   ];
 
   function handleSelectProduct(product: Product) {

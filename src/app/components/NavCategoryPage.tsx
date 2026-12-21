@@ -10,7 +10,7 @@ const categoryMeta: Record<string, { description: string; emoji: string }> = {
   'Smart Life':     { description: 'Smartwatches and smart home devices that make life easier.', emoji: '⌚' },
   'Health and Beauty':       { description: 'Health, beauty and recovery products to help you feel your best.', emoji: '💪' },
   'Travel & Carry': { description: 'Portable power, compact monitors and action cam gear for life on the go.', emoji: '✈️' },
-  'Desk Setup':     { description: 'Monitors, webcams and peripherals to level up your workspace.', emoji: '🖥️' },
+  'Work Setup':     { description: 'Hubs, monitors, meeting cameras and more for a better workday, at home or in the office.', emoji: '🖥️' },
 };
 
 type NavCategoryPageProps = {

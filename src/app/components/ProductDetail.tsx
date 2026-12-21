@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, ShoppingCart, Star, Shield, Truck, RefreshCw, Check, X, Gift } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingCart, Star, Shield, Truck, Check, X, Gift } from 'lucide-react';
 import type { Product } from '../data/products';
 import { getVariants, type ProductVariant } from '../data/productVariants';
 import { useCart } from './CartContext';
+import { warrantyYears } from '../data/warrantyCoverage';
 import { useAuth } from './AuthContext';
 import { fetchProductByHandle } from '../data/shopify';
 import { getFostPrice, isFostExcluded } from '../data/pricing';
@@ -928,8 +929,7 @@ export function ProductDetail({ product, onBack, onCheckout }: ProductDetailProp
             <div className="rounded-2xl border border-neutral-200/80 divide-y divide-neutral-200/80 mb-10">
               {[
                 { icon: Truck, label: 'Free shipping over RM400', sub: 'Peninsular Malaysia' },
-                { icon: Shield, label: product.vendor?.toLowerCase() === 'satechi' ? '2-year Malaysian warranty' : '1-year Malaysian warranty', sub: '+3 months extra for FOST friends, from order date' },
-                { icon: RefreshCw, label: 'Easy returns', sub: '30-day policy' },
+                { icon: Shield, label: `${warrantyYears(product)}-year Malaysia warranty`, sub: '+3 months extra for FOST friends, from order date' },
               ].map(({ icon: Icon, label, sub }) => (
                 <div key={label} className="flex items-center gap-3.5 px-4 py-3.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F6F2EC]">

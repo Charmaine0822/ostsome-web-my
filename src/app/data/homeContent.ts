@@ -44,7 +44,7 @@ export const COMMUNITY_CARDS: { eyebrow: string; title: string; body: string; ic
 // published; until then each card opens the matching category page.
 export const GUIDES: { tag: string; minutes: number; title: string; category: string; url?: string; image: 'audio' | 'desk' | 'wellness' }[] = [
   { tag: 'Audio', minutes: 5, title: 'Which headphones are actually right for you?', category: 'Mobile Audio', image: 'audio' },
-  { tag: 'Desk', minutes: 4, title: 'Does your Mac mini really need a hub?', category: 'Desk Setup', image: 'desk' },
+  { tag: 'Desk', minutes: 4, title: 'Does your Mac mini really need a hub?', category: 'Work Setup', image: 'desk' },
   { tag: 'Wellness', minutes: 6, title: 'Red light therapy, explained without the hype', category: 'Health and Beauty', image: 'wellness' },
 ];
 
@@ -52,7 +52,7 @@ export const GUIDES: { tag: string; minutes: number; title: string; category: st
 export const WHY_OSTSOME = [
   { title: 'First to know', body: 'New launches reach you before mainstream retail.' },
   { title: 'Honest picks', body: "We only recommend what we'd use ourselves." },
-  { title: 'Real people, nearby', body: 'Malaysian warranty and a team in PJ you can talk to.' },
+  { title: 'Real people, nearby', body: 'Malaysia warranty and a team in PJ you can talk to.' },
   { title: 'Looked after, longer', body: 'Extra warranty for friends, because good gear should last.' },
 ];
 

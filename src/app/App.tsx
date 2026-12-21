@@ -263,7 +263,11 @@ function AppInner() {
     } else if (brandMatch) {
       goTo({ page: 'brand-detail', brand: decodeURIComponent(brandMatch[1]) }, { replace: true, scroll: false });
     } else if (categoryMatch) {
-      goTo({ page: 'nav-category', navCategory: decodeURIComponent(categoryMatch[1]) }, { replace: true, scroll: false });
+      {
+        const cat = decodeURIComponent(categoryMatch[1]);
+        // Old links to the renamed category still work.
+        goTo({ page: 'nav-category', navCategory: cat === 'Desk Setup' ? 'Work Setup' : cat }, { replace: true, scroll: false });
+      }
     } else if (path === '/launch') {
       goTo({ page: 'launch-exclusive' }, { replace: true, scroll: false });
     } else if (path === '/clearance') {
