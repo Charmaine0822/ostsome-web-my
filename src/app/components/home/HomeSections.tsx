@@ -4,7 +4,7 @@ import type { Product } from '../../data/products';
 import { useProducts } from '../../hooks/useProducts';
 import { useAuth } from '../AuthContext';
 import { getFostPrice } from '../../data/pricing';
-import { SEASON_OFF_CLEARANCE_DEALS } from '../../data/seasonOffClearance';
+import { getNowOrNeverDeals } from '../../data/seasonOffClearance';
 import { useApprovedSetupPhotos, SetupPhotoTile, ShareSetupTile, SetupUploadModal } from './SetupPhotos';
 import { COMMUNITY_CARDS, GUIDES, WHY_OSTSOME, ALSO_AT_OSTSOME, waLink } from '../../data/homeContent';
 import { Container, Eyebrow, PillButton, SectionHeader, TextLink, PlaceholderTile, rm } from './shared';
@@ -244,14 +244,13 @@ export function YourVoice({ onSeeMore }: { onSeeMore: () => void }) {
 
 const GUIDE_IMAGES = { audio: hd505Img, desk: deskImg, wellness: '/home-featured/mask-glo.jpg' };
 
-export function GuidesSection({ onNavToCategory, onOpenCompare, onOpenSatechiGuide }: { onNavToCategory: (c: string) => void; onOpenCompare: () => void; onOpenSatechiGuide: () => void }) {
+export function GuidesSection({ onNavToCategory, onOpenCompare, onOpenGuide }: { onNavToCategory: (c: string) => void; onOpenCompare: () => void; onOpenGuide: (g: 'satechi' | 'redlight') => void }) {
   return (
     <section className="bg-white py-14 md:py-20">
       <Container>
         <SectionHeader
           title="Curious About What's Possible?"
           subtitle="What's new, what's clever and what's actually worth your money. Straightforward guides to help you choose better."
-          action={<TextLink onClick={onOpenCompare}>Compare headphones →</TextLink>}
         />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-5">
           {GUIDES.map(g => {
@@ -274,7 +273,7 @@ export function GuidesSection({ onNavToCategory, onOpenCompare, onOpenSatechiGui
             return g.url ? (
               <a key={g.title} href={g.url} className={cls}>{inner}</a>
             ) : (
-              <button key={g.title} onClick={() => (g.compare ? onOpenCompare() : g.guide === 'satechi' ? onOpenSatechiGuide() : onNavToCategory(g.category))} className={cls}>{inner}</button>
+              <button key={g.title} onClick={() => (g.compare ? onOpenCompare() : g.guide ? onOpenGuide(g.guide) : onNavToCategory(g.category))} className={cls}>{inner}</button>
             );
           })}
         </div>
@@ -313,9 +312,7 @@ export function NowOrNever({ onSelectProduct, onViewAll }: { onSelectProduct: (p
   const { fostPriceEligible } = useAuth();
   // Same products as the "Now or Never" menu page (seasonOffClearance.ts),
   // in-stock first, with live Shopify prices.
-  const deals = SEASON_OFF_CLEARANCE_DEALS
-    .map(deal => ({ deal, product: findBy(products, deal.handle) }))
-    .filter((d): d is { deal: typeof SEASON_OFF_CLEARANCE_DEALS[number]; product: Product } => Boolean(d.product))
+  const deals = getNowOrNeverDeals(products)
     .sort((a, b) => Number(!a.product.availableForSale) - Number(!b.product.availableForSale))
     .slice(0, 3);
 
@@ -344,7 +341,7 @@ export function NowOrNever({ onSelectProduct, onViewAll }: { onSelectProduct: (p
                   <p className="mt-0.5 text-[12px] md:text-[13px] font-bold leading-snug text-[#161616] line-clamp-2">{d.product.title}</p>
                   <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
                     <span className="text-[13px] font-bold text-[#F16C10]">{rm(fostPriceEligible ? getFostPrice(d.product.priceMin ?? d.deal.promo) : (d.product.priceMin ?? d.deal.promo))}</span>
-                    <span className="text-[10px] text-neutral-400 line-through">{rm(d.deal.srp)}</span>
+                    {d.deal.srp > (d.product.priceMin ?? d.deal.promo) && <span className="text-[10px] text-neutral-400 line-through">{rm(d.deal.srp)}</span>}
                   </div>
                 </div>
               </button>

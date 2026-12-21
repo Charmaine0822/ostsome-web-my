@@ -11,7 +11,9 @@ type Props = {
 };
 
 export function SmartHomePage({ onBack, onSelectProduct }: Props) {
-  const { products, loading } = useProducts();
+  const { products: allProducts, loading } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
 
   const smartHomeProducts = products.filter(p =>
     SMART_HOME_VENDORS.includes(p.vendor.toLowerCase())

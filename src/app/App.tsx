@@ -12,6 +12,7 @@ import {
 import { SiteFooter } from './components/SiteFooter';
 import { GadgetComparePage } from './components/GadgetComparePage';
 import { SatechiGuidePage } from './components/SatechiGuidePage';
+import { RedLightGuidePage } from './components/RedLightGuidePage';
 import { GuestFostBanner } from './components/GuestFostBanner';
 import { FRIDAY_PICK_HANDLES } from './data/homeContent';
 import { FostMembershipPage } from './components/FostMembershipPage';
@@ -42,7 +43,7 @@ import type { Tab as AccountTab } from './components/AccountPage';
 import { useProducts } from './hooks/useProducts';
 import type { Product } from './data/products';
 
-type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'season-off-clearance' | 'fost-membership' | 'warranty' | 'points-products' | 'rewards' | 'study-mode' | 'travel-ready' | 'smart-home' | 'compare-headphones' | 'guide-satechi';
+type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'season-off-clearance' | 'fost-membership' | 'warranty' | 'points-products' | 'rewards' | 'study-mode' | 'travel-ready' | 'smart-home' | 'compare-headphones' | 'guide-satechi' | 'guide-redlight';
 
 // Everything needed to fully restore a screen — this is what gets stored in
 // browser history so the back/forward buttons can actually move between
@@ -84,6 +85,8 @@ function buildUrl(state: NavState): string {
       return '/compare/headphones';
     case 'guide-satechi':
       return '/guides/satechi-setup';
+    case 'guide-redlight':
+      return '/guides/red-light-therapy';
     case 'fost-membership':
       return '/fost';
     case 'warranty':
@@ -287,6 +290,8 @@ function AppInner() {
       goTo({ page: 'launch-exclusive' }, { replace: true, scroll: false });
     } else if (path === '/clearance') {
       goTo({ page: 'one-season-off' }, { replace: true, scroll: false });
+    } else if (path === '/guides/red-light-therapy') {
+      goTo({ page: 'guide-redlight' }, { replace: true, scroll: false });
     } else if (path === '/guides/satechi-setup') {
       goTo({ page: 'guide-satechi' }, { replace: true, scroll: false });
     } else if (path === '/compare/headphones') {
@@ -440,7 +445,7 @@ function AppInner() {
             onRewards={() => goTo({ page: 'rewards' })}
           />
           <YourVoice onSeeMore={() => goTo({ page: 'fost-membership' })} />
-          <GuidesSection onNavToCategory={handleNavToNavCategory} onOpenCompare={() => goTo({ page: 'compare-headphones' })} onOpenSatechiGuide={() => goTo({ page: 'guide-satechi' })} />
+          <GuidesSection onNavToCategory={handleNavToNavCategory} onOpenCompare={() => goTo({ page: 'compare-headphones' })} onOpenGuide={g => goTo({ page: g === 'satechi' ? 'guide-satechi' : 'guide-redlight' })} />
           <WhyShopWithUs onMore={() => goTo({ page: 'fost-membership' })} />
           <NowOrNever onSelectProduct={handleSelectProduct} onViewAll={handleNavToSeasonOffClearance} />
           <MeetTheBrands onSelectBrand={handleSelectBrand} onAllBrands={handleNavToBrands} />
@@ -474,6 +479,10 @@ function AppInner() {
           onBack={() => goTo({ page: 'brands' })}
           onSelectProduct={handleSelectProduct}
         />
+      )}
+
+      {page === 'guide-redlight' && (
+        <RedLightGuidePage onBack={() => goTo({ page: 'home' })} onSelectProduct={handleSelectProduct} />
       )}
 
       {page === 'guide-satechi' && (

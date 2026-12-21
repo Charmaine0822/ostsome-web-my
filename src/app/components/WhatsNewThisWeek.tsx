@@ -18,7 +18,9 @@ const lifestyleImages = homeLifestyleImages;
 type FeaturedProduct = Product & { label: string; labelIcon: React.ElementType; labelColor: string };
 
 export function WhatsNewThisWeek({ onShopAll, onSelectProduct }: { onShopAll?: () => void; onSelectProduct?: (p: Product) => void }) {
-  const { products } = useProducts();
+  const { products: allProducts } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
   const { user, fostPriceEligible } = useAuth();
   const isFostMember = Boolean(user);
   const flashSaleActive = useFlashSaleActive();

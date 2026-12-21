@@ -28,7 +28,9 @@ export function Header({ onNavToProducts, onNavToHome, onNavToBrands, onNavToSea
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const { totalItems, openCart } = useCart();
-  const { products } = useProducts();
+  const { products: allProducts } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
   const { user, logout, fostPriceEligible } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
 

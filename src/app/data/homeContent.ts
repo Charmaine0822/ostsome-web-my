@@ -42,10 +42,10 @@ export const COMMUNITY_CARDS: { eyebrow: string; title: string; body: string; ic
 
 // "Curious About What's Possible?" — guides. Set `url` when an article is
 // published; until then each card opens the matching category page.
-export const GUIDES: { tag: string; minutes: number; title: string; category: string; url?: string; compare?: boolean; guide?: 'satechi'; image: 'audio' | 'desk' | 'wellness' }[] = [
+export const GUIDES: { tag: string; minutes: number; title: string; category: string; url?: string; compare?: boolean; guide?: 'satechi' | 'redlight'; image: 'audio' | 'desk' | 'wellness' }[] = [
   { tag: 'Audio', minutes: 3, title: 'Which headphones are actually right for you?', category: 'Mobile Audio', compare: true, image: 'audio' },
   { tag: 'Work Setup', minutes: 5, title: 'Build a Satechi setup where everything fits together', category: 'Work Setup', guide: 'satechi', image: 'desk' },
-  { tag: 'Wellness', minutes: 6, title: 'Red light therapy, explained without the hype', category: 'Health and Beauty', image: 'wellness' },
+  { tag: 'Wellness', minutes: 6, title: 'Red light therapy, explained without the hype', category: 'Health and Beauty', guide: 'redlight', image: 'wellness' },
 ];
 
 // "Good Finds. Better Choices. No Guesswork."

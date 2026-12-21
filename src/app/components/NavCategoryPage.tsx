@@ -21,7 +21,9 @@ type NavCategoryPageProps = {
 };
 
 export function NavCategoryPage({ category, brand = null, onBrandChange, onBack, onSelectProduct }: NavCategoryPageProps) {
-  const { products, loading } = useProducts();
+  const { products: allProducts, loading } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
   const inCategory = products.filter(p => p.navCategory === category);
   const brands = [...new Set(inCategory.map(p => p.vendor))].sort((a, b) => a.localeCompare(b));
   const activeBrand = brand && brands.some(b => b.toLowerCase() === brand.toLowerCase()) ? brands.find(b => b.toLowerCase() === brand.toLowerCase())! : null;

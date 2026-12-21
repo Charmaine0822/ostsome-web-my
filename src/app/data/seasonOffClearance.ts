@@ -13,6 +13,7 @@
 // FOST5 (first-order 5%) still applies to these items, because it's an
 // order-level discount in Shopify.
 import type { CampaignDeal } from './campaignDeals';
+import type { Product } from './products';
 
 export const SEASON_OFF_CLEARANCE_DEALS: CampaignDeal[] = [
   {
@@ -65,3 +66,26 @@ export const SEASON_OFF_CLEARANCE_DEALS: CampaignDeal[] = [
     promo: 508,
   },
 ];
+
+// Everything shown on the Now or Never page (and the homepage section):
+// the deals above, plus EVERY Shopify listing whose title starts with a tag
+// like [CLEARANCE | ...], [BOX DAMAGED | ...] or [DEMO], so a new listing
+// shows up here automatically. For those, the struck-through price is the
+// Shopify "Compare at" price if you set one; otherwise no old price is shown.
+export function getNowOrNeverDeals(products: Product[]): { deal: CampaignDeal; product: Product }[] {
+  const out: { deal: CampaignDeal; product: Product }[] = [];
+  const seen = new Set<string>();
+  for (const deal of SEASON_OFF_CLEARANCE_DEALS) {
+    const product = products.find(p => p.handle === deal.handle);
+    if (product && !seen.has(product.handle)) { out.push({ deal, product }); seen.add(product.handle); }
+  }
+  for (const product of products) {
+    if (!product.condition || seen.has(product.handle)) continue;
+    out.push({
+      deal: { handle: product.handle, name: product.title, label: 'Season Off', srp: product.comparePrice ?? 0, promo: product.price },
+      product,
+    });
+    seen.add(product.handle);
+  }
+  return out;
+}

@@ -12,7 +12,9 @@ type BrandDetailProps = {
 const normalize = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 export function BrandDetail({ brand, onBack, onSelectProduct }: BrandDetailProps) {
-  const { products, loading } = useProducts();
+  const { products: allProducts, loading } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
   const brandProducts = products.filter(p => normalize(p.vendor) === normalize(brand));
 
   return (

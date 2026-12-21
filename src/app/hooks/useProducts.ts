@@ -72,7 +72,7 @@ export function mapShopifyProduct(p: ShopifyProduct): Product {
     vendor: p.vendor,
     type: p.productType,
     category: mapCategory(p.productType),
-    navCategory: mapNavCategory(p.vendor, p.productType),
+    navCategory: cond.condition ? 'Now or Never' : mapNavCategory(p.vendor, p.productType),
     price: parseFloat(firstVariant?.price.amount ?? '0'),
     comparePrice,
     images: p.images.edges.map(e => e.node.url),
