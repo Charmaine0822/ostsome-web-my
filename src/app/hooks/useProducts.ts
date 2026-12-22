@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { fetchAllProducts } from '../data/shopify';
 import type { ShopifyProduct } from '../data/shopify';
 import type { Product } from '../data/products';
+import { parseConditionTitle } from '../data/productCondition';
 
 // ─── MODULE-LEVEL CACHE ───────────────────────────────────────────────────────
 // Products are fetched once and cached for the lifetime of the app session
@@ -27,14 +28,18 @@ function mapCategory(productType: string): string {
 function mapNavCategory(vendor: string, productType: string): string {
   const v = vendor.toLowerCase();
   const t = productType.toLowerCase();
+  // Kandao (Meeting video-conference cameras and accessories) is office gear.
+  if (v.includes('kandao')) return 'Work Setup';
+  // Satechi (hubs, adapters, stands, chargers) is work/desk gear.
+  if (v.includes('satechi')) return 'Work Setup';
   if (v.includes('therabody')) return 'Health and Beauty';
   if (v.includes('cleer')) return 'Mobile Audio';
   if (t.includes('gaming') || t.includes('controller') || v.includes('turtle beach') || v.includes('roccat') || v.includes('skullcandy') && t.includes('gaming')) return 'Gaming';
-  if (t.includes('audio') || t.includes('headphone') || t.includes('earphone') || t.includes('speaker') || t.includes('earbud') || v.includes('sennheiser') || v.includes('skullcandy')) return 'Mobile Audio';
-  if (t.includes('camera') || t.includes('gimbal') || t.includes('stabilizer') || v.includes('hohem') || v.includes('insta360') || v.includes('obsbot') || v.includes('kandao')) return 'Mobile Creator';
+  if (t.includes('audio') || t.includes('headphone') || t.includes('earphone') || t.includes('speaker') || t.includes('earbud') || v.includes('sennheiser') || v.includes('skullcandy') || v === 'buttons') return 'Mobile Audio';
+  if (t.includes('camera') || t.includes('gimbal') || t.includes('stabilizer') || v.includes('hohem') || v.includes('insta360') || v.includes('obsbot')) return 'Smart Life'; // Mobile Creator menu removed
   if (t.includes('watch') || t.includes('fitness') || t.includes('wellness') || v.includes('kospet')) return 'Health and Beauty';
   if (t.includes('travel') || t.includes('carry') || t.includes('mount') || t.includes('backpack') || t.includes('duffle') || t.includes('bag') || v.includes('matador') || v.includes('peak design') || v.includes('sp connect')) return 'Travel & Carry';
-  if (t.includes('desk') || t.includes('monitor') || t.includes('keyboard') || v.includes('arzopa')) return 'Desk Setup';
+  if (t.includes('desk') || t.includes('monitor') || t.includes('keyboard') || v.includes('arzopa')) return 'Work Setup';
   if (v.includes('switchbot') || t.includes('smart home') || t.includes('smart life')) return 'Smart Life';
   return 'Smart Life';
 }
@@ -58,13 +63,16 @@ export function mapShopifyProduct(p: ShopifyProduct): Product {
   const priceMin = variantPrices.length ? Math.min(...variantPrices) : undefined;
   const priceMax = variantPrices.length ? Math.max(...variantPrices) : undefined;
 
+  const cond = parseConditionTitle(p.title);
   return {
     handle: p.handle,
-    title: p.title,
+    title: cond.title,
+    condition: cond.condition,
+    warrantyDays: cond.warrantyDays,
     vendor: p.vendor,
     type: p.productType,
     category: mapCategory(p.productType),
-    navCategory: mapNavCategory(p.vendor, p.productType),
+    navCategory: cond.condition ? 'Now or Never' : mapNavCategory(p.vendor, p.productType),
     price: parseFloat(firstVariant?.price.amount ?? '0'),
     comparePrice,
     images: p.images.edges.map(e => e.node.url),
@@ -97,6 +105,9 @@ export function useProducts() {
           // Exclude products with no real price set in Shopify (shows as
           // RM 0.00) — these are incomplete listings, not actual deals.
           .filter(p => p.price > 0)
+          // In-stock products first, sold-out ones last (keeps Shopify's
+          // order within each group). Applies to every product list.
+          .sort((a, b) => Number(!a.availableForSale) - Number(!b.availableForSale))
       );
     }
 

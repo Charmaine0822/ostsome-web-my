@@ -188,7 +188,9 @@ type BrandsPageProps = {
 };
 
 export function BrandsPage({ onSelectBrand }: BrandsPageProps) {
-  const { products, loading } = useProducts();
+  const { products: allProducts, loading } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
 
   const allowedSet = new Set(ALLOWED_BRANDS.map(normalize));
 

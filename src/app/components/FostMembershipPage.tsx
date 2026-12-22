@@ -18,7 +18,7 @@ const perks = [
   {
     icon: ShieldCheck,
     title: '+3 Months Extended Warranty',
-    description: 'FOST members get an extra 3 months of extended warranty on all brands: 1 year + 3 months (Satechi: 2 years + 3 months), counted from your order date. Scan the QR card in your parcel, log in, and register your order within 30 days of your order date.',
+    description: 'FOST members get an extra 3 months of extended warranty on all brands: 1 year + 3 months (Satechi and selected Sennheiser models: 2 years + 3 months), counted from your order date. Scan the QR card in your parcel, log in, and register your order within 30 days of your order date.',
   },
   {
     icon: Coins,
@@ -73,7 +73,7 @@ const faqs = [
   },
   {
     q: 'How do I claim the +3 months extended warranty?',
-    a: 'The extra 3 months applies to all brands (1 year + 3 months; Satechi 2 years + 3 months), counted from your order date. Register as a FOST member, scan the QR card included in your order, log in, and register your order within 30 days of your order date. Shopee orders are confirmed instantly; other orders are confirmed by email after we check your invoice.',
+    a: 'The extra 3 months applies to all brands (1 year + 3 months; Satechi and selected Sennheiser models 2 years + 3 months), counted from your order date. Register as a FOST member, scan the QR card included in your order, log in, and register your order within 30 days of your order date. Shopee orders are confirmed instantly; other orders are confirmed by email after we check your invoice.',
   },
   {
     q: 'Does it cost anything to join?',
@@ -133,7 +133,7 @@ export function FostMembershipPage({ onBack, onJoin, onLogin }: FostMembershipPa
           </button>
           <button
             onClick={onLogin}
-            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-xl font-semibold text-base transition w-full sm:w-auto flex items-center justify-center gap-2"
+            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-full font-semibold text-base transition w-full sm:w-auto flex items-center justify-center gap-2"
           >
             <LogIn size={16} />
             Log In
@@ -238,7 +238,7 @@ export function FostMembershipPage({ onBack, onJoin, onLogin }: FostMembershipPa
           </button>
           <button
             onClick={onLogin}
-            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-xl font-semibold text-base transition w-full sm:w-auto"
+            className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-full font-semibold text-base transition w-full sm:w-auto"
           >
             Already a member? Log in
           </button>

@@ -12,7 +12,9 @@ type ProductListingProps = {
 };
 
 export function ProductListing({ onSelectProduct, initialSearch = '' }: ProductListingProps) {
-  const { products, loading, error } = useProducts();
+  const { products: allProducts, loading, error } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [sortBy, setSortBy] = useState<'default' | 'price-asc' | 'price-desc'>('default');
   const [showFilters, setShowFilters] = useState(false);

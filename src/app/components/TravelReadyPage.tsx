@@ -11,7 +11,9 @@ type Props = {
 };
 
 export function TravelReadyPage({ onBack, onSelectProduct }: Props) {
-  const { products, loading } = useProducts();
+  const { products: allProducts, loading } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
 
   const travelProducts = products.filter(p =>
     TRAVEL_READY_VENDORS.includes(p.vendor.toLowerCase())

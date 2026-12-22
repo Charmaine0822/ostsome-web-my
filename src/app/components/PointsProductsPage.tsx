@@ -8,7 +8,9 @@ import type { Product } from '../data/products';
 type Props = { onBack?: () => void; onSelectProduct?: (p: Product) => void; onJoinFost?: () => void };
 
 export function PointsProductsPage({ onBack, onSelectProduct, onJoinFost }: Props) {
-  const { products, loading } = useProducts();
+  const { products: allProducts, loading } = useProducts();
+  // Now or Never items (box damaged / demo / clearance) only appear on the Now or Never page.
+  const products = allProducts.filter(p => !p.condition);
   const { user, shopifyToken } = useAuth();
   const [points, setPoints] = useState<number | null>(null);
   useEffect(() => { if (shopifyToken) fetchMember(shopifyToken).then(m => setPoints(m.points)).catch(() => {}); }, [shopifyToken]);

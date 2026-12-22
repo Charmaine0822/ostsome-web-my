@@ -100,7 +100,7 @@ export function OneSeasonOffPage({ onBack, onSelectProduct }: Props) {
                     </span>
                   </div>
                   <div className="p-3 md:p-4">
-                    <p className="text-[9px] font-bold uppercase tracking-widest mb-1" style={{ color: '#6F6A63' }}>{deal.label}</p>
+                    <p className="text-[9px] font-bold uppercase tracking-widest mb-1" style={{ color: '#6F6A63' }}>{product?.vendor ?? ''}</p>
                     <h3 className="text-xs md:text-sm font-bold line-clamp-2 mb-2" style={{ color: '#111111' }}>{deal.name}</h3>
                     {showFostPrice ? (
                       <>

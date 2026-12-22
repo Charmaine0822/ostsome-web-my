@@ -5,7 +5,7 @@ import { Crown, Tag, Zap, Users, Gift, CalendarHeart, Heart, ShieldCheck, Coins,
 
 const perks = [
   { icon: Tag, title: 'Member-only pricing', description: 'Unlock exclusive prices on selected products.' },
-  { icon: ShieldCheck, title: '+3 months extended warranty', description: 'FOST members get an extra 3 months of extended warranty on all brands (1 year + 3 months; Satechi 2 years + 3 months), from order date. Scan the QR card in your parcel and register within 30 days of ordering.' },
+  { icon: ShieldCheck, title: '+3 months extended warranty', description: 'FOST members get an extra 3 months of extended warranty on all brands (1 year + 3 months; Satechi and selected Sennheiser models 2 years + 3 months), from order date. Scan the QR card in your parcel and register within 30 days of ordering.' },
   { icon: Coins, title: 'RM1 = 1 point', description: 'Every 10 points = RM1 off selected exclusive products.' },
   { icon: Repeat, title: 'Trade-in upgrades', description: 'Trade in MOMENTUM 4 for MOMENTUM 5, or MOMENTUM True Wireless 4 for True Wireless 5.' },
   { icon: Cake, title: 'RM50 birthday voucher', description: 'Valid during your birthday month only.' },
@@ -68,7 +68,7 @@ export function FostMembership({ onJoin, onLearnMore, onLogin }: { onJoin?: () =
               <button onClick={onJoin} className="bg-[#F16C10] hover:bg-[#d65f0e] text-white px-8 py-4 rounded-xl font-bold text-base transition w-full sm:w-auto">
                 Join FOST
               </button>
-              <button onClick={onLearnMore} className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-xl font-semibold text-base transition w-full sm:w-auto">
+              <button onClick={onLearnMore} className="border-2 border-neutral-200 hover:border-neutral-400 text-black px-8 py-4 rounded-full font-semibold text-base transition w-full sm:w-auto">
                 Learn More
               </button>
             </div>

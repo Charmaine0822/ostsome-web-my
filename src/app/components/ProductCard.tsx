@@ -12,7 +12,7 @@ type ProductCardProps = {
 
 export function ProductCard({ product, onClick }: ProductCardProps) {
   const [imgIdx, setImgIdx] = useState(0);
-  const { user, fostPriceEligible } = useAuth();
+  const { user, fostPriceEligible, requestAuth } = useAuth();
   const isFostMember = Boolean(user);
   // FOST 5% (first order only) is shown to guests and members with no orders
   // yet — except products listed in FOST_EXCLUDED_HANDLES (pricing.ts).
@@ -130,6 +130,17 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
                 {hasDiscount && (
                   <span className="text-xs text-neutral-400 line-through">
                     RM {product.comparePrice!.toFixed(2)}
+                  </span>
+                )}
+                {!isFostMember && !isFostExcluded(product.handle) && !isSoldOut && (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={e => { e.stopPropagation(); requestAuth('login'); }}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); requestAuth('login'); } }}
+                    className="mt-0.5 text-[11px] font-semibold text-[#F16C10] hover:underline w-fit"
+                  >
+                    Sign in for FOST price →
                   </span>
                 )}
               </>

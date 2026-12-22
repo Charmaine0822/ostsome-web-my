@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { useProducts } from '../hooks/useProducts';
 import type { Product } from '../data/products';
-import { SEASON_OFF_CLEARANCE_DEALS } from '../data/seasonOffClearance';
+import { getNowOrNeverDeals } from '../data/seasonOffClearance';
 import { useAuth } from './AuthContext';
 import { getFostPrice } from '../data/pricing';
 
@@ -19,9 +19,8 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
 
   // Only deals whose product exists in Shopify are shown. The card shows the
   // live Shopify title, so renaming a product in Shopify updates it here too.
-  const deals = SEASON_OFF_CLEARANCE_DEALS
-    .map(deal => ({ deal, product: products.find(p => p.handle === deal.handle) }))
-    .filter((d): d is { deal: typeof SEASON_OFF_CLEARANCE_DEALS[number]; product: Product } => Boolean(d.product));
+  const deals = getNowOrNeverDeals(products)
+    .sort((a, b) => Number(!a.product.availableForSale) - Number(!b.product.availableForSale));
 
   return (
     <section className="py-10 md:py-14 bg-white min-h-screen">
@@ -37,13 +36,13 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
 
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <span className="text-3xl">🏷️</span>
-            <h2 className="text-[26px] md:text-4xl font-bold text-black uppercase">Season Off Clearance</h2>
+            <span className="text-3xl">⏳</span>
+            <h2 className="text-[26px] md:text-4xl font-bold text-black uppercase">Now or Never</h2>
           </div>
-          <p className="text-sm text-neutral-500 max-w-lg">Box damaged, demo &amp; clearance units at special prices. 7 days warranty, limited stock.</p>
+          <p className="text-sm text-neutral-500 max-w-lg">The last few pieces our friends loved most, at special prices. Once they find new homes, they won't be coming back.</p>
           <p className="text-xs text-neutral-400 mt-1">
             {loading ? 'Loading…' : `${deals.length} product${deals.length !== 1 ? 's' : ''}`}
-            {' · '}While stocks last. All prices include SST.
+            {' · '}Limited stock · 7-day warranty · All prices include SST.
           </p>
         </div>
 
@@ -66,7 +65,8 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
               const hasRange = high > low;
               const fmt = (lo: number, hi: number) =>
                 hi > lo ? `RM ${lo.toFixed(2)} – RM ${hi.toFixed(2)}` : `RM ${lo.toFixed(2)}`;
-              const pct = Math.round(((deal.srp - low) / deal.srp) * 100);
+              const hasSrp = deal.srp > low;
+              const pct = hasSrp ? Math.round(((deal.srp - low) / deal.srp) * 100) : 0;
               return (
                 <div
                   key={`${deal.handle}-${idx}`}
@@ -76,16 +76,18 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                   <div className="relative aspect-square bg-neutral-50 overflow-hidden">
                     <img
                       src={product.images?.[0]}
-                      alt={product.title || deal.name}
+                      alt={product.title}
                       className="w-full h-full object-contain p-4 group-hover:scale-105 transition duration-500"
                     />
-                    <span className="absolute top-2 left-2 bg-[#F16C10] text-white text-[10px] font-bold px-2 py-1 rounded-full">
-                      {hasRange ? 'Up to ' : ''}-{pct}%
-                    </span>
+                    {hasSrp && (
+                      <span className="absolute top-2 left-2 bg-[#F16C10] text-white text-[10px] font-bold px-2 py-1 rounded-full">
+                        {hasRange ? 'Up to ' : ''}-{pct}%
+                      </span>
+                    )}
                   </div>
                   <div className="p-3 md:p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{deal.label}</p>
-                    <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title || deal.name}</h3>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">{product?.vendor ?? ""}</p>
+                    <h3 className="text-xs md:text-sm font-bold text-black line-clamp-2 mb-2">{product.title}</h3>
                     {fostPriceEligible ? (
                       <>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -96,19 +98,23 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
                           </span>
                           <span className="text-xs line-through text-neutral-400">{fmt(low, high)}</span>
                         </div>
-                        <p className="text-[10px] font-semibold mt-0.5 text-green-600">
-                          {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - getFostPrice(low)).toFixed(2)} with FOST first-order 5%
-                        </p>
+                        {hasSrp && (
+                          <p className="text-[10px] font-semibold mt-0.5 text-green-600">
+                            {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - getFostPrice(low)).toFixed(2)} with FOST first-order 5%
+                          </p>
+                        )}
                       </>
                     ) : (
                       <>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-base font-black text-black">{fmt(low, high)}</span>
-                          <span className="text-xs line-through text-neutral-400">RM {deal.srp.toFixed(2)}</span>
+                          {hasSrp && <span className="text-xs line-through text-neutral-400">RM {deal.srp.toFixed(2)}</span>}
                         </div>
-                        <p className="text-[10px] font-semibold mt-0.5 text-green-600">
-                          {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - low).toFixed(2)}
-                        </p>
+                        {hasSrp && (
+                          <p className="text-[10px] font-semibold mt-0.5 text-green-600">
+                            {hasRange ? 'Save up to' : 'You save'} RM {(deal.srp - low).toFixed(2)}
+                          </p>
+                        )}
                       </>
                     )}
                   </div>
@@ -120,7 +126,7 @@ export function SeasonOffClearancePage({ onBack, onSelectProduct }: Props) {
           <div className="text-center py-24">
             <p className="text-4xl mb-4">🏷️</p>
             <p className="text-lg font-semibold text-black mb-2">Coming soon</p>
-            <p className="text-sm text-neutral-500">Season off clearance deals are on the way. Check back shortly.</p>
+            <p className="text-sm text-neutral-500">New finds are on the way. Check back shortly.</p>
           </div>
         )}
       </div>

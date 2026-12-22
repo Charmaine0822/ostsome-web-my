@@ -1,19 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth, AUTH_REQUEST_EVENT } from './components/AuthContext';
 import { Header } from './components/Header';
-import { Hero } from './components/Hero';
-import { FridayFlashDeals } from './components/FridayFlashDeals';
-import { LaunchExclusive } from './components/LaunchExclusive';
-import { OneSeasonOff } from './components/OneSeasonOff';
 import { OneSeasonOffPage } from './components/OneSeasonOffPage';
-import { WhatsNewThisWeek } from './components/WhatsNewThisWeek';
-import { ShoppableSetup } from './components/ShoppableSetup';
-import { DiscoveryByLifestyle } from './components/DiscoveryByLifestyle';
-import { WhyEnthusiasts } from './components/WhyEnthusiasts';
-import { OurStory } from './components/OurStory';
-import { ContactAndTrust } from './components/ContactAndTrust';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
-import { FostMembership } from './components/FostMembership';
+import { HomeHero } from './components/home/HomeHero';
+import { FridayFinds } from './components/home/FridayFinds';
+import {
+  ThingsYoullLove, EverydayExtraordinary, FostCommunity, YourVoice, GuidesSection,
+  WhyShopWithUs, NowOrNever, MeetTheBrands, ForBrands,
+} from './components/home/HomeSections';
+import { SiteFooter } from './components/SiteFooter';
+import { GadgetComparePage } from './components/GadgetComparePage';
+import { SatechiGuidePage } from './components/SatechiGuidePage';
+import { RedLightGuidePage } from './components/RedLightGuidePage';
+import { GuestFostBanner } from './components/GuestFostBanner';
+import { FRIDAY_PICK_HANDLES } from './data/homeContent';
 import { FostMembershipPage } from './components/FostMembershipPage';
 import { WarrantyPage } from './components/WarrantyPage';
 import { WarrantyPill } from './components/WarrantyPill';
@@ -42,7 +43,7 @@ import type { Tab as AccountTab } from './components/AccountPage';
 import { useProducts } from './hooks/useProducts';
 import type { Product } from './data/products';
 
-type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'season-off-clearance' | 'fost-membership' | 'warranty' | 'points-products' | 'rewards' | 'study-mode' | 'travel-ready' | 'smart-home';
+type Page = 'home' | 'products' | 'product-detail' | 'brands' | 'brand-detail' | 'nav-category' | 'checkout' | 'account' | 'admin' | 'launch-exclusive' | 'one-season-off' | 'season-off-clearance' | 'fost-membership' | 'warranty' | 'points-products' | 'rewards' | 'study-mode' | 'travel-ready' | 'smart-home' | 'compare-headphones' | 'guide-satechi' | 'guide-redlight';
 
 // Everything needed to fully restore a screen — this is what gets stored in
 // browser history so the back/forward buttons can actually move between
@@ -79,7 +80,13 @@ function buildUrl(state: NavState): string {
     case 'one-season-off':
       return '/clearance';
     case 'season-off-clearance':
-      return '/season-off-clearance';
+      return '/now-or-never';
+    case 'compare-headphones':
+      return '/compare/headphones';
+    case 'guide-satechi':
+      return '/guides/satechi-setup';
+    case 'guide-redlight':
+      return '/guides/red-light-therapy';
     case 'fost-membership':
       return '/fost';
     case 'warranty':
@@ -110,27 +117,20 @@ function AppInner() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [selectedNavCategory, setSelectedNavCategory] = useState<string | null>(null);
+  // Optional brand filter inside a category page (from the menu dropdown or the brand chips).
+  const [selectedNavBrand, setSelectedNavBrand] = useState<string | null>(null);
   const [initialSearch, setInitialSearch] = useState<string>('');
   const [accountTab, setAccountTab] = useState<AccountTab>('orders');
 
   const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   const { products: liveProducts } = useProducts();
-  const heshAncProduct = liveProducts.find(p => p.handle === 'skullcandy-hesh-anc-noise-canceling-wireless-headphones');
-  const lookiProduct = liveProducts.find(p => p.handle === 'looki-l1');
 
   // Friday flash deal products, in the order they should display in the
   // FridayFlashDeals homepage section. Keep this handle list in sync with
   // FLASH_SALE_PRICES in src/app/data/flashSale.ts — if a handle is added or
   // removed there for a future sale, update it here too.
-  const flashDealHandles = [
-    'pre-order-cleer-arc-iii-music-open-ear-wireless-earbuds',
-    'skullcandy-dime-evo-true-wireless-earbuds',
-    'skullcandy-push-ultra-anc-true-wireless-earbuds',
-    'skullcandy-hesh-evo-wireless-headphones',
-    'skullcandy-crusher-3-0-wireless-headphones',
-  ];
-  const flashDealProducts = flashDealHandles
+  const flashDealProducts = FRIDAY_PICK_HANDLES
     .map(handle => liveProducts.find(p => p.handle === handle))
     .filter((p): p is Product => Boolean(p));
 
@@ -274,12 +274,29 @@ function AppInner() {
     } else if (brandMatch) {
       goTo({ page: 'brand-detail', brand: decodeURIComponent(brandMatch[1]) }, { replace: true, scroll: false });
     } else if (categoryMatch) {
-      goTo({ page: 'nav-category', navCategory: decodeURIComponent(categoryMatch[1]) }, { replace: true, scroll: false });
+      {
+        const cat = decodeURIComponent(categoryMatch[1]);
+        // Old links to renamed/removed categories still work.
+        const renamed: Record<string, string> = { 'Desk Setup': 'Work Setup', 'Mobile Creator': 'Smart Life' };
+        const brandParam = search.get('brand');
+        if (brandParam) setSelectedNavBrand(brandParam);
+        goTo({ page: 'nav-category', navCategory: renamed[cat] ?? cat }, { replace: true, scroll: false });
+        if (brandParam) {
+          // keep ?brand= in the address (this effect runs again once products load)
+          try { window.history.replaceState(window.history.state, '', `/category/${encodeURIComponent(renamed[cat] ?? cat)}?brand=${encodeURIComponent(brandParam)}`); } catch { /* ignore */ }
+        }
+      }
     } else if (path === '/launch') {
       goTo({ page: 'launch-exclusive' }, { replace: true, scroll: false });
     } else if (path === '/clearance') {
       goTo({ page: 'one-season-off' }, { replace: true, scroll: false });
-    } else if (path === '/season-off-clearance') {
+    } else if (path === '/guides/red-light-therapy') {
+      goTo({ page: 'guide-redlight' }, { replace: true, scroll: false });
+    } else if (path === '/guides/satechi-setup') {
+      goTo({ page: 'guide-satechi' }, { replace: true, scroll: false });
+    } else if (path === '/compare/headphones') {
+      goTo({ page: 'compare-headphones' }, { replace: true, scroll: false });
+    } else if (path === '/now-or-never' || path === '/season-off-clearance') {
       goTo({ page: 'season-off-clearance' }, { replace: true, scroll: false });
     } else if (path === '/fost') {
       goTo({ page: 'fost-membership' }, { replace: true, scroll: false });
@@ -313,8 +330,12 @@ function AppInner() {
     goTo({ page: 'brand-detail', brand });
   };
 
-  const handleNavToNavCategory = (category: string) => {
+  const handleNavToNavCategory = (category: string, brand: string | null = null) => {
+    setSelectedNavBrand(brand);
     goTo({ page: 'nav-category', navCategory: category });
+    if (brand) {
+      try { window.history.replaceState(window.history.state, '', `/category/${encodeURIComponent(category)}?brand=${encodeURIComponent(brand)}`); } catch { /* ignore */ }
+    }
   };
 
   const handleNavToLifestylePage = (lifestylePage: 'study-mode' | 'travel-ready' | 'smart-home') => {
@@ -322,6 +343,8 @@ function AppInner() {
   };
 
   const handleNavToProducts = () => goTo({ page: 'products', search: '' });
+  const openSignup = () => setAuthModal({ open: true, view: 'signup' });
+  const openLogin = () => setAuthModal({ open: true, view: 'login' });
   const handleNavToHome = () => goTo({ page: 'home' });
   const handleNavToBrands = () => goTo({ page: 'brands' });
   const handleNavToSeasonOffClearance = () => goTo({ page: 'season-off-clearance' });
@@ -354,7 +377,7 @@ function AppInner() {
   const showHeader = page !== 'checkout';
 
   return (
-    <div className="min-h-screen bg-white pb-24 md:pb-0">
+    <div className="min-h-screen bg-white">
       {authModal.open && (
         <FostAuthModal
           initialView={authModal.view}
@@ -385,43 +408,49 @@ function AppInner() {
             goTo({ page: 'account', accountTab: (tab as AccountTab) ?? 'orders' });
           }}
           onLogout={() => goTo({ page: 'home' })}
+          onJoinFost={openSignup}
           currentPage={page}
           currentNavCategory={selectedNavCategory}
         />
       )}
 
+      {showHeader && ['products', 'nav-category', 'brand-detail', 'one-season-off', 'season-off-clearance'].includes(page) && (
+        <GuestFostBanner />
+      )}
+
       {page === 'home' && (
-        <>
-          <Hero
-            products={liveProducts}
-            onSelectProduct={handleSelectProduct}
+        <main>
+          <HomeHero
+            onExplore={handleNavToProducts}
+            onJoin={openSignup}
+            onSeeFriday={() => document.getElementById('friday-finds')?.scrollIntoView({ behavior: 'smooth' })}
           />
-          <FridayFlashDeals
+          <FridayFinds
             products={flashDealProducts}
-            isFostMember={Boolean(user)}
             onSelectProduct={handleSelectProduct}
-            onJoinFost={() => setAuthModal({ open: true, view: 'signup' })}
+            onLogin={openLogin}
+            onJoin={openSignup}
+            onSeeAll={handleNavToProducts}
           />
-          <WhatsNewThisWeek onShopAll={handleNavToProducts} onSelectProduct={handleSelectProduct} />
-          <DiscoveryByLifestyle onNavToLifestylePage={handleNavToLifestylePage} />
-          <FostMembership
-            onJoin={() => setAuthModal({ open: true, view: 'signup' })}
-            onLogin={() => setAuthModal({ open: true, view: 'login' })}
+          <ThingsYoullLove onSelectProduct={handleSelectProduct} onDiscover={handleNavToProducts} />
+          <EverydayExtraordinary
+            onNavToCategory={handleNavToNavCategory}
+            onSelectProduct={handleSelectProduct}
+            onExplore={handleNavToProducts}
+          />
+          <FostCommunity
+            onJoin={openSignup}
+            onLogin={openLogin}
             onLearnMore={() => goTo({ page: 'fost-membership' })}
+            onRewards={() => goTo({ page: 'rewards' })}
           />
-          <LaunchExclusive
-            onSelectProduct={handleSelectProduct}
-            onViewAll={() => goTo({ page: 'launch-exclusive' })}
-          />
-          <WhyEnthusiasts />
-          <OneSeasonOff
-            onSelectProduct={handleSelectProduct}
-            onViewAll={() => goTo({ page: 'one-season-off' })}
-          />
-          <ShoppableSetup onSelectProduct={handleSelectProduct} />
-          <OurStory />
-          <ContactAndTrust />
-        </>
+          <YourVoice onSeeMore={() => goTo({ page: 'fost-membership' })} />
+          <GuidesSection onNavToCategory={handleNavToNavCategory} onOpenCompare={() => goTo({ page: 'compare-headphones' })} onOpenGuide={g => goTo({ page: g === 'satechi' ? 'guide-satechi' : 'guide-redlight' })} />
+          <WhyShopWithUs onMore={() => goTo({ page: 'fost-membership' })} />
+          <NowOrNever onSelectProduct={handleSelectProduct} onViewAll={handleNavToSeasonOffClearance} />
+          <MeetTheBrands onSelectBrand={handleSelectBrand} onAllBrands={handleNavToBrands} />
+          <ForBrands />
+        </main>
       )}
 
       {page === 'products' && (
@@ -452,9 +481,23 @@ function AppInner() {
         />
       )}
 
+      {page === 'guide-redlight' && (
+        <RedLightGuidePage onBack={() => goTo({ page: 'home' })} onSelectProduct={handleSelectProduct} />
+      )}
+
+      {page === 'guide-satechi' && (
+        <SatechiGuidePage onBack={() => goTo({ page: 'home' })} onSelectProduct={handleSelectProduct} />
+      )}
+
+      {page === 'compare-headphones' && (
+        <GadgetComparePage onBack={() => goTo({ page: 'home' })} onSelectProduct={handleSelectProduct} />
+      )}
+
       {page === 'nav-category' && selectedNavCategory && (
         <NavCategoryPage
           category={selectedNavCategory}
+          brand={selectedNavBrand}
+          onBrandChange={b => handleNavToNavCategory(selectedNavCategory, b)}
           onBack={() => goTo({ page: 'home' })}
           onSelectProduct={handleSelectProduct}
         />
@@ -552,6 +595,16 @@ function AppInner() {
           onBack={() => goTo({ page: 'home' })}
           onSelectProduct={handleSelectProduct}
           initialTab={accountTab}
+        />
+      )}
+
+      {showHeader && page !== 'admin' && (
+        <SiteFooter
+          onNavToWarranty={() => goTo({ page: 'warranty' })}
+          onNavToFost={() => goTo({ page: 'fost-membership' })}
+          onNavToRewards={() => goTo({ page: 'rewards' })}
+          onNavToBrands={handleNavToBrands}
+          onNavToProducts={handleNavToProducts}
         />
       )}
     </div>

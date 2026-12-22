@@ -242,15 +242,15 @@ function MyOrders() {
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {order.status === 'Delivered' && (
-                    <button className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 border border-neutral-200 px-3 py-2 rounded-lg hover:bg-white transition">
+                    <button className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 border border-neutral-200 px-3 py-2 rounded-full hover:bg-white transition">
                       <RotateCcw size={12} /> Reorder
                     </button>
                   )}
-                  <button className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 border border-neutral-200 px-3 py-2 rounded-lg hover:bg-white transition">
+                  <button className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 border border-neutral-200 px-3 py-2 rounded-full hover:bg-white transition">
                     <Star size={12} /> Leave a Review
                   </button>
                   {order.status === 'Shipped' && (
-                    <button className="flex items-center gap-1.5 text-xs font-semibold text-[#F16C10] border border-[#F16C10]/30 px-3 py-2 rounded-lg hover:bg-[#F16C10]/5 transition">
+                    <button className="flex items-center gap-1.5 text-xs font-semibold text-[#F16C10] border border-[#F16C10]/30 px-3 py-2 rounded-full hover:bg-[#F16C10]/5 transition">
                       <Truck size={12} /> Track Order
                     </button>
                   )}
@@ -614,7 +614,7 @@ function MemberPerks() {
     {
       icon: ShieldCheck,
       title: '+3 Months Extended Warranty',
-      desc: 'Extra 3 months on all brands: 1 year + 3 months (Satechi: 2 years + 3 months), counted from your order date. Scan the QR card in your parcel and register your order within 30 days of your order date.',
+      desc: 'Extra 3 months on all brands: 1 year + 3 months (Satechi and selected Sennheiser models: 2 years + 3 months), counted from your order date. Scan the QR card in your parcel and register your order within 30 days of your order date.',
       status: 'Active',
       color: 'bg-teal-50 border-teal-100',
       iconColor: 'text-teal-500',
